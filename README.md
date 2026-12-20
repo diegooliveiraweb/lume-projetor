@@ -103,6 +103,4 @@ A pasta `build/` recebe os dois APKs e `SHA256SUMS.txt`. O APK do celular é com
 | `assets/index.html` | Interface compartilhada entre aplicativo e navegador. |
 | `build.ps1` | Compilação, assinatura e verificação dos pacotes. |
 
-## Licenciamento
-
-O autor ainda não escolheu uma licença para o código do Lume. O receptor utiliza [ZXing Core](https://github.com/zxing/zxing) para gerar QR Codes. A [licença Apache 2.0 do ZXing](docs/third-party/ZXing-Apache-2.0.txt) refere-se a essa dependência.
+O receptor utiliza [ZXing Core](https://github.com/zxing/zxing) para gerar QR Codes. A [licença Apache 2.0 do ZXing](docs/third-party/ZXing-Apache-2.0.txt) refere-se a essa dependência.
