@@ -1,0 +1,294 @@
+package br.lume.projetor;
+
+import static java.nio.charset.StandardCharsets.*;
+
+import android.app.*;
+import android.content.*;
+import android.os.*;
+import android.util.Base64;
+import java.io.*;
+import java.net.*;
+import java.security.SecureRandom;
+import java.util.*;
+import java.util.concurrent.*;
+
+public class Hub extends Service {
+  static final int PORT = 8742;
+  static volatile String address = "", problem = "";
+  static volatile boolean showing;
+  static volatile long paired;
+  static final SecureRandom rand = new SecureRandom();
+  static String pin = "", qr = "";
+  static long expiry, locked;
+  static int failures;
+  final Controls controls = new Controls();
+  volatile boolean running = true;
+  volatile ServerSocket server;
+  final ThreadPoolExecutor pool =
+      new ThreadPoolExecutor(0, 12, 15, TimeUnit.SECONDS, new SynchronousQueue<Runnable>());
+  SharedPreferences prefs;
+  byte[] page, icon;
+
+  static long now() {
+    return SystemClock.elapsedRealtime();
+  }
+
+  static String token() {
+    byte[] x = new byte[24];
+    rand.nextBytes(x);
+    return Base64.encodeToString(x, 11);
+  }
+
+  static synchronized void rotate() {
+    pin = String.format(Locale.US, "%06d", rand.nextInt(1000000));
+    qr = token();
+    expiry = now() + 180000;
+  }
+
+  static synchronized void show(boolean on) {
+    showing = on;
+    if (on) rotate();
+    else {
+      pin = qr = "";
+      expiry = 0;
+    }
+  }
+
+  static synchronized String pair(SharedPreferences p, String code) {
+    if (!showing || now() >= expiry || now() < locked) return "";
+    if (!pin.equals(code) && !qr.equals(code)) {
+      if (++failures >= 5) {
+        locked = now() + 60000;
+        rotate();
+        failures = 0;
+      }
+      return "";
+    }
+    failures = 0;
+    String t = token();
+    List<String> list = new ArrayList<>(Arrays.asList(p.getString("list", "").split(",")));
+    list.add(t);
+    while (list.size() > 10) list.remove(0);
+    p.edit().putString("list", android.text.TextUtils.join(",", list)).apply();
+    rotate();
+    paired = now();
+    return t;
+  }
+
+  static synchronized void reset(Context c) {
+    c.getSharedPreferences("lume", 0).edit().clear().apply();
+    paired = 0;
+    rotate();
+  }
+
+  static String wifi() {
+    try {
+      for (NetworkInterface ni : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+        if (!ni.isUp() || !(ni.getName().startsWith("wlan") || ni.getName().startsWith("eth")))
+          continue;
+        for (InetAddress a : Collections.list(ni.getInetAddresses()))
+          if (a instanceof Inet4Address && a.isSiteLocalAddress()) return a.getHostAddress();
+      }
+    } catch (Exception ignored) {
+    }
+    return "";
+  }
+
+  byte[] asset(String file) throws IOException {
+    try (InputStream in = getAssets().open(file)) {
+      ByteArrayOutputStream b = new ByteArrayOutputStream();
+      byte[] a = new byte[8192];
+      int n;
+      while ((n = in.read(a)) > 0) b.write(a, 0, n);
+      return b.toByteArray();
+    }
+  }
+
+  public IBinder onBind(Intent i) {
+    return null;
+  }
+
+  public void onCreate() {
+    super.onCreate();
+    prefs = getSharedPreferences("lume", 0);
+    NotificationManager nm = getSystemService(NotificationManager.class);
+    nm.createNotificationChannel(
+        new NotificationChannel("wifi", "Controle Wi-Fi", NotificationManager.IMPORTANCE_LOW));
+    startForeground(
+        1,
+        new Notification.Builder(this, "wifi")
+            .setSmallIcon(android.R.drawable.ic_menu_compass)
+            .setContentTitle("Lume • Controle Wi-Fi")
+            .setContentText("Abra para parear o celular")
+            .setContentIntent(
+                PendingIntent.getActivity(
+                    this, 0, new Intent(this, Main.class), PendingIntent.FLAG_IMMUTABLE))
+            .build());
+    new Thread(
+            () -> {
+              while (running) {
+                try {
+                  if (page == null) {
+                    page = asset("index.html");
+                    icon = asset("logo.png");
+                  }
+                  controls.connect();
+                  String ip = wifi();
+                  if (ip.isEmpty()) {
+                    SystemClock.sleep(1800);
+                    continue;
+                  }
+                  try (ServerSocket s = new ServerSocket()) {
+                    server = s;
+                    s.setReuseAddress(true);
+                    s.bind(new InetSocketAddress(ip, PORT), 10);
+                    s.setSoTimeout(2200);
+                    address = ip + ":" + PORT;
+                    problem = "";
+                    while (running && ip.equals(wifi())) {
+                      try {
+                        Socket sock = s.accept();
+                        try {
+                          pool.execute(() -> serve(sock));
+                        } catch (RejectedExecutionException full) {
+                          sock.close();
+                        }
+                      } catch (SocketTimeoutException idle) {
+                      }
+                    }
+                  }
+                } catch (Exception e) {
+                  problem = "Falha ao iniciar o controle";
+                  android.util.Log.e("Lume", "Inicialização", e);
+                } finally {
+                  address = "";
+                }
+                SystemClock.sleep(1500);
+              }
+            },
+            "Lume")
+        .start();
+  }
+
+  public int onStartCommand(Intent i, int f, int id) {
+    return START_STICKY;
+  }
+
+  public void onDestroy() {
+    running = false;
+    try {
+      server.close();
+    } catch (Exception ignored) {
+    }
+    pool.shutdownNow();
+    controls.close();
+    super.onDestroy();
+  }
+
+  static String line(InputStream in) throws IOException {
+    StringBuilder s = new StringBuilder();
+    int c;
+    while ((c = in.read()) >= 0) {
+      if (c == 10) return s.toString();
+      if (c != 13) s.append((char) c);
+      if (s.length() > 3000) throw new IOException();
+    }
+    throw new EOFException();
+  }
+
+  void serve(Socket sock) {
+    try (Socket s = sock) {
+      if (!s.getInetAddress().isSiteLocalAddress()) return;
+      s.setTcpNoDelay(true);
+      s.setSoTimeout(12000);
+      InputStream in = new BufferedInputStream(s.getInputStream());
+      OutputStream out = new BufferedOutputStream(s.getOutputStream());
+      while (running && address.equals(s.getLocalAddress().getHostAddress() + ":" + PORT)) {
+        String[] first = line(in).split(" ");
+        if (first.length != 3) return;
+        int length = 0;
+        String auth = "", host = "", origin = "";
+        boolean close = false;
+        for (int n = 0; ; n++) {
+          String h = line(in);
+          if (h.isEmpty()) break;
+          if (n >= 48) return;
+          int j = h.indexOf(':');
+          if (j < 1) return;
+          String key = h.substring(0, j).toLowerCase(Locale.ROOT), v = h.substring(j + 1).trim();
+          if (key.equals("content-length")) length = Integer.parseInt(v);
+          if (key.equals("transfer-encoding")) return;
+          if (key.equals("x-lume")) auth = v;
+          if (key.equals("host")) host = v;
+          if (key.equals("origin")) origin = v;
+          if (key.equals("connection") && v.equalsIgnoreCase("close")) close = true;
+        }
+        if (length < 0
+            || length > 128
+            || !host.equals(address)
+            || (!origin.isEmpty() && !origin.equals("http://" + host))) return;
+        byte[] b = new byte[length];
+        new DataInputStream(in).readFully(b);
+        String body = new String(b, US_ASCII);
+        String path = first[1], type = "text/plain";
+        int code = 200;
+        byte[] result = new byte[0];
+        if (first[0].equals("GET") && path.equals("/")) {
+          type = "text/html; charset=utf-8";
+          result = page;
+        } else if (first[0].equals("GET") && path.equals("/lume.apk")) {
+          type = "application/vnd.android.package-archive";
+          result = asset("lume.apk");
+        } else if (first[0].equals("GET") && path.equals("/logo.png")) {
+          type = "image/png";
+          result = icon;
+        } else if (first[0].equals("POST") && path.equals("/pair") && auth.equals("pair")) {
+          result = pair(prefs, body).getBytes(US_ASCII);
+          if (result.length == 0) code = 403;
+        } else if (first[0].equals("POST") && path.equals("/control")) {
+          if (auth.length() != 32
+              || !Arrays.asList(prefs.getString("list", "").split(",")).contains(auth)) code = 401;
+          else if ("settings".equals(body)) {
+            try {
+              startActivity(
+                  new Intent()
+                      .setClassName(
+                          "com.kystar.projector.settings",
+                          "com.kystar.projector.settings.MainSettingsActivity")
+                      .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (Exception e) {
+              code = 503;
+            }
+          } else
+            try {
+              if (!controls.run(body)) code = 400;
+            } catch (IOException e) {
+              controls.close();
+              code = 503;
+            }
+        } else code = 404;
+        out.write(
+            ("HTTP/1.1 "
+                    + code
+                    + (code == 200 ? " OK" : " Error")
+                    + "\r\nContent-Type: "
+                    + type
+                    + "\r\nConnection: "
+                    + (close ? "close" : "keep-alive")
+                    + "\r\n"
+                    + "Cache-Control: no-store\r\n"
+                    + "Referrer-Policy: no-referrer\r\n"
+                    + "Content-Security-Policy: default-src 'self'; script-src 'unsafe-inline';"
+                    + " style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'\r\n"
+                    + "Content-Length: "
+                    + result.length
+                    + "\r\n\r\n")
+                .getBytes(US_ASCII));
+        out.write(result);
+        out.flush();
+        if (close) return;
+      }
+    } catch (Exception ignored) {
+    }
+  }
+}

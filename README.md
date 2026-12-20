@@ -1,0 +1,95 @@
+# Lume • Controle Wi-Fi para projetor
+
+Use o celular como controle remoto do **AC1041-X7**. Navegue pelas setas, mova o ponteiro com as teclas direcionais ou deslize o dedo como em um touchpad. O celular e o projetor se comunicam pela rede local, sem infravermelho, conta ou computador ligado.
+
+[**Baixar o receptor para o projetor**](https://github.com/diegooliveiraweb/lume-projetor/releases/latest/download/Lume-Projetor-AC1041-X7.apk) · [**Baixar o app para Android**](https://github.com/diegooliveiraweb/lume-projetor/releases/latest/download/Lume-Android.apk) · [Versões e verificações SHA-256](https://github.com/diegooliveiraweb/lume-projetor/releases)
+
+<p align="center">
+  <img src="docs/setas.png" width="30%" alt="Modo Setas com OK no centro">
+  <img src="docs/mouse.png" width="30%" alt="Modo Mouse com botão de clique">
+  <img src="docs/touchpad.png" width="30%" alt="Touchpad com área de gestos">
+</p>
+
+## Antes de instalar
+
+| Dispositivo | Requisitos |
+| --- | --- |
+| Projetor | AC1041-X7 com Android 9 e firmware compatível com os dispositivos virtuais Hi keyboard e Hi mouse em ARM de 32 bits. |
+| Celular | Android 8 ou posterior com WebView atualizado para usar o APK. Também é possível usar um navegador com JavaScript, sem instalar o APK no celular. |
+| Rede | Os dois aparelhos devem conseguir se comunicar pela rede local. O projetor precisa estar ligado e ter um endereço IPv4 privado. |
+
+A versão inicial foi testada em um AC1041-X7 com firmware KSD.FJ350.ZX.PT.240509. Outros firmwares podem restringir o acesso aos dispositivos de entrada. O receptor não é universal e não liga o projetor quando ele está desligado.
+
+## Instalar e parear
+
+1. **No projetor**, instale o arquivo `Lume-Projetor-AC1041-X7.apk`. Se preferir, copie o APK para um pendrive e abra o arquivo no gerenciador de arquivos do projetor. Confirme o nome do aplicativo antes de instalar.
+2. Conecte o celular ao mesmo Wi-Fi do projetor. Abra **Lume • Controle Wi-Fi** no projetor. Se aparecer apenas o aviso “Lume ativo” logo depois de ligar, abra o aplicativo mais uma vez.
+3. Escolha uma das opções abaixo. Mantenha a tela de pareamento aberta até o celular conectar.
+
+### Opção A · Usar o navegador
+
+Aponte a câmera do celular para o QR Code da projeção. Abra o link que aparecer. Se a câmera não reconhecer o código, digite no navegador o endereço completo exibido no projetor, incluindo `http://` e `:8742`, e informe os seis dígitos.
+
+### Opção B · Instalar no Android
+
+Instale `Lume-Android.apk` **no celular**. Na primeira abertura, informe apenas o IP exibido no projetor, sem `http://` e sem `:8742`. Depois digite os seis dígitos da projeção.
+
+Quando o modelo aparecer com o indicador verde, toque em **Início** para voltar à tela inicial do projetor. O pareamento fica salvo. O navegador e o aplicativo guardam acessos separados.
+
+## Usar o controle
+
+| Modo | Como usar |
+| --- | --- |
+| **Setas** | Toque para navegar, segure para repetir e pressione **OK** para selecionar. |
+| **Mouse** | Toque nas setas para fazer pequenos ajustes. Segure uma direção para acelerar e toque no centro para clicar. |
+| **Touchpad** | Deslize um dedo para mover o ponteiro, toque para clicar e use dois dedos para rolar. |
+
+Voltar, Início, Menu, volume, mudo e reprodução ficam disponíveis nos três modos. A resposta de mídia e rolagem varia conforme o app aberto. O botão no canto superior direito permite ajustar a velocidade do ponteiro, abrir as configurações do projetor ou trocar o IP no Android.
+
+### Iniciar com o projetor
+
+O firmware testado pode impedir o início automático de aplicativos de terceiros. Se você usa o **Projectivy Launcher**, abra **Configurações de Projectivy → Energia → Iniciar automaticamente após ligar** e selecione **Lume • Controle Wi-Fi**. Isso substitui a seleção anterior nesse menu. Se preferir, abra o Lume manualmente depois de ligar o projetor.
+
+## Privacidade e pareamento
+
+- O Lume usa **HTTP local sem criptografia** na porta TCP 8742. Use apenas em rede privada de confiança. Não exponha essa porta à internet.
+- O código de pareamento é de uso único e expira em três minutos. Não compartilhe imagens do código nem do QR. Depois de cinco tentativas incorretas, aguarde um minuto.
+- Para revogar os acessos, abra **Desconectar todos os celulares** no projetor. **Esquecer pareamento** no celular apaga somente a credencial daquele cliente.
+- O controle não precisa de depuração ADB durante o uso.
+
+## Se algo não funcionar
+
+| Sintoma | O que verificar |
+| --- | --- |
+| A tela mostra “Aguardando Wi-Fi” | Confira a conexão de rede e aguarde o projetor receber um endereço IPv4 privado. |
+| Aparece “Falha ao iniciar o controle” | Confira o modelo e o firmware. O receptor precisa de acesso aos dois dispositivos de entrada compatíveis e da porta 8742 livre. |
+| O celular está sem conexão | Confira o endereço atual no projetor. Use **Alterar IP do projetor** no Android ou abra o novo endereço no navegador. Redes de convidados podem isolar os aparelhos. |
+| O código expirou | Abra o Lume no projetor e use o código atual. Cada novo cliente precisa de seu próprio pareamento. |
+| O controle parou após reiniciar | Abra o Lume no projetor ou confira a opção de início automático do Projectivy. |
+
+Para relatar um problema, [abra uma issue](https://github.com/diegooliveiraweb/lume-projetor/issues) com o modelo, a versão do firmware, o modo de controle e os passos para reproduzir. Oculte códigos, endereços de rede e identificadores pessoais.
+
+## Compilar a partir do código
+
+O projeto usa Java e ferramentas de linha de comando do Android SDK. O script foi preparado para Windows com PowerShell 7, JDK 21, Android SDK Platform 34, Build Tools 35.0.0 e `curl.exe`.
+
+```powershell
+git clone https://github.com/diegooliveiraweb/lume-projetor.git
+Set-Location lume-projetor
+./build.ps1
+```
+
+Se necessário, passe os diretórios com `-Sdk` e `-Jdk`. O script também reconhece `ANDROID_HOME` e `JAVA_HOME`. Na primeira execução, ele baixa o ZXing Core 3.5.3, verifica o SHA-256 e pede uma senha para criar uma chave de assinatura local em `.local/lume.jks`. Guarde a chave e a senha fora do Git. APKs assinados com outra chave não atualizam diretamente os APKs da versão publicada.
+
+A pasta `build/` recebe os dois APKs e `SHA256SUMS.txt`. O APK do celular é compilado primeiro e incorporado ao receptor para download pela rede local.
+
+| Caminho | Conteúdo |
+| --- | --- |
+| `src/` | Tela de pareamento, serviço de rede e comandos do projetor. |
+| `phone/src/` | Aplicativo Android do celular e configuração do endereço. |
+| `assets/index.html` | Interface compartilhada entre aplicativo e navegador. |
+| `build.ps1` | Compilação, assinatura e verificação dos pacotes. |
+
+## Licenciamento
+
+O autor ainda não escolheu uma licença para o código do Lume. O receptor utiliza [ZXing Core](https://github.com/zxing/zxing) para gerar QR Codes. A [licença Apache 2.0 do ZXing](docs/third-party/ZXing-Apache-2.0.txt) refere-se a essa dependência.

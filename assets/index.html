@@ -1,0 +1,948 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>Lume · Controle</title>
+    <meta name="theme-color" content="#11121b" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <link rel="icon" href="/logo.png" />
+    <style>
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+      :root {
+        color-scheme: dark;
+        --lime: #c9fa84;
+        --lilac: #c3b4ff;
+        --panel: #262836;
+        --line: #393b4b;
+      }
+      body {
+        margin: 0;
+        background:
+          radial-gradient(ellipse at 50% 0%, #242239, transparent 48%), #10111a;
+        color: #f5f4ff;
+        font:
+          16px system-ui,
+          sans-serif;
+        min-height: 100vh;
+        min-height: 100dvh;
+        overscroll-behavior: none;
+      }
+      button,
+      input {
+        font: inherit;
+        color: inherit;
+        border: 0;
+      }
+      button {
+        background: var(--panel);
+        box-shadow: inset 0 1px #ffffff10;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        border-radius: 22px;
+        font-weight: 600;
+        touch-action: none;
+      }
+      button:active,
+      button.hit {
+        background: #514964 !important;
+        color: white !important;
+        transform: scale(0.96);
+      }
+      button:focus-visible {
+        outline: 3px solid var(--lime);
+      }
+      svg {
+        width: 26px;
+        height: 26px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.9;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        pointer-events: none;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      main {
+        margin: auto;
+        width: 100%;
+        max-width: 472px;
+        padding: 16px 22px;
+        padding: calc(16px + env(safe-area-inset-top)) 22px
+          calc(17px + env(safe-area-inset-bottom));
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      header,
+      .spread {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .brand {
+        font-size: 26px;
+        letter-spacing: -1.1px;
+        font-weight: 780;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .mark {
+        background: var(--lilac);
+        border-radius: 9px;
+        width: 36px;
+        height: 25px;
+        display: flex;
+        align-items: center;
+        justify-content: space-around;
+        padding: 0 3px;
+      }
+      .mark:before {
+        content: "";
+        width: 6px;
+        height: 2px;
+        background: #171824;
+        box-shadow: 0 4px #171824;
+        transform: translateY(-2px);
+      }
+      .mark:after {
+        content: "";
+        width: 11px;
+        height: 11px;
+        background: var(--lime);
+        border: 4px solid #171824;
+        border-radius: 50%;
+      }
+      #gear {
+        width: 44px;
+        height: 44px;
+        border: 1px solid var(--line);
+        background: transparent;
+      }
+      #gear svg {
+        width: 21px;
+      }
+      #status {
+        display: flex;
+        gap: 7px;
+        align-items: center;
+        font-size: 13px;
+        color: #d9d6ea;
+        letter-spacing: 0.2px;
+        margin-left: auto;
+        margin-right: 14px;
+      }
+      #status:before {
+        content: "";
+        width: 8px;
+        height: 8px;
+        background: #efba75;
+        border-radius: 50%;
+      }
+      #status.on:before {
+        background: var(--lime);
+        box-shadow: 0 0 9px #c9fa8466;
+      }
+      #remote {
+        --s: clamp(12px, 3.15vh, 32px);
+        display: flex;
+        flex-direction: column;
+        gap: var(--s);
+        margin-top: var(--s);
+      }
+      .tabs {
+        display: flex;
+        background: #171823;
+        border: 1px solid #373848;
+        padding: 5px;
+        border-radius: 19px;
+      }
+      .tabs button {
+        font-size: 14px;
+        flex: 1;
+        padding: 0 2px;
+        height: 42px;
+        border-radius: 14px;
+        background: none;
+        box-shadow: none;
+        color: #b8b8cb;
+        gap: 6px;
+      }
+      .tabs svg {
+        width: 18px;
+      }
+      .tabs .sel {
+        background: var(--lilac);
+        color: #211a39;
+      }
+      #hint {
+        font-size: 13px;
+        text-align: center;
+        color: #b6b6ce;
+        margin: 0;
+      }
+      #stage {
+        height: clamp(226px, min(38vh, 78vw), 346px);
+        position: relative;
+        display: grid;
+        place-items: center;
+      }
+      #circle {
+        height: 100%;
+        aspect-ratio: 1;
+        position: relative;
+        background: linear-gradient(145deg, #353849, #232432);
+        box-shadow:
+          inset 0 1px 2px #ffffff29,
+          0 10px 26px #0004,
+          0 0 0 6px #181924;
+        border-radius: 50%;
+        overflow: hidden;
+      }
+      #circle button {
+        position: absolute;
+        box-shadow: none;
+        background: transparent;
+        border-radius: 50%;
+        width: 39%;
+        height: 31%;
+        left: 30.5%;
+        top: 0;
+      }
+      #circle svg {
+        width: 34px;
+        height: 34px;
+        stroke-width: 2.3;
+      }
+      #circle .left,
+      #circle .right {
+        top: 30.5%;
+        height: 39%;
+        width: 31%;
+        left: 0;
+      }
+      #circle .right {
+        left: 69%;
+      }
+      #circle .down {
+        top: 69%;
+      }
+      #circle #ok {
+        top: 32%;
+        left: 32%;
+        height: 36%;
+        width: 36%;
+        background: var(--lime);
+        color: #1a2511;
+        box-shadow:
+          0 0 0 7px #191b26,
+          0 4px 16px #07091566;
+        font-size: 24px;
+        font-weight: 750;
+      }
+      #circle.mouse #ok {
+        background: var(--lilac);
+        color: #251a47;
+      }
+      #circle:before,
+      #circle:after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 3%;
+        width: 94%;
+        height: 2px;
+        background: #1a1c29;
+        transform: rotate(45deg);
+        pointer-events: none;
+      }
+      #circle:after {
+        transform: rotate(-45deg);
+      }
+      #circle button {
+        z-index: 1;
+      }
+      #pad {
+        height: 100%;
+        width: 100%;
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 10px;
+        background:
+          radial-gradient(#ffffff18 1.2px, transparent 1.3px) 0 0/16px 16px,
+          #242534;
+        border: 1px solid #454658;
+        border-radius: 32px;
+        color: #c8c1df;
+        touch-action: none;
+      }
+      #pad svg {
+        width: 42px;
+        height: 42px;
+        color: var(--lilac);
+      }
+      #pad.active {
+        border-color: var(--lilac);
+      }
+      #pad b {
+        font-weight: 500;
+        font-size: 14px;
+        background: #242534;
+        padding: 4px 8px;
+      }
+      .nav,
+      .media {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .nav button,
+      .media button {
+        height: clamp(55px, 8.6vh, 78px);
+      }
+      .nav button {
+        flex-direction: column;
+        font-size: 12px;
+        gap: 4px;
+        color: #dedfeb;
+      }
+      .nav button:nth-child(2) {
+        color: var(--lilac);
+      }
+      .media {
+        grid-template-columns: 1fr 2.2fr 1fr;
+      }
+      .volume {
+        background: var(--panel);
+        display: flex;
+        border-radius: 22px;
+        align-items: center;
+        box-shadow: inset 0 1px #ffffff10;
+      }
+      .volume button {
+        flex: 1;
+        box-shadow: none;
+        background: none;
+      }
+      .volume > svg {
+        width: 20px;
+        color: var(--lilac);
+      }
+      #pair,
+      #options {
+        margin-top: 36px;
+        margin-top: clamp(22px, 6vh, 68px);
+      }
+      h1 {
+        font-size: 32px;
+        letter-spacing: -1px;
+        line-height: 1.12;
+        margin: 0 0 14px;
+      }
+      p {
+        font-size: 15px;
+        line-height: 1.55;
+        color: #babbd1;
+      }
+      input {
+        background: #212333;
+        border: 1px solid #48495c;
+        border-radius: 16px;
+        padding: 16px;
+        width: 100%;
+        outline: none;
+        user-select: text;
+        -webkit-user-select: text;
+      }
+      input:focus {
+        border-color: var(--lilac);
+      }
+      #pin {
+        font: 600 29px monospace;
+        letter-spacing: 0.38em;
+        text-align: center;
+        padding-left: 1em;
+        margin-top: 10px;
+      }
+      .wide {
+        width: 100%;
+        min-height: 54px;
+        margin-top: 14px;
+        border-radius: 16px;
+      }
+      .primary {
+        background: var(--lime);
+        color: #152110;
+      }
+      #err,
+      #warn {
+        color: #ffc492;
+        font-size: 14px;
+        text-align: center;
+      }
+      #warn {
+        margin: 0;
+      }
+      label {
+        display: block;
+        color: #c3bfd9;
+        font-size: 14px;
+        margin: 20px 0 8px;
+      }
+      #speed {
+        accent-color: var(--lilac);
+        padding: 0;
+        margin: 10px 0 18px;
+      }
+      small {
+        color: #bcbad2;
+        font-size: 13px;
+      }
+      a {
+        color: var(--lilac);
+        display: block;
+        text-align: center;
+        margin: 24px 0;
+      }
+      @media (max-height: 720px) {
+        main {
+          padding-top: 9px;
+          padding-bottom: 10px;
+        }
+        #remote {
+          --s: 13px;
+        }
+        .tabs button {
+          height: 37px;
+        }
+        .nav button,
+        .media button {
+          height: 54px;
+        }
+        #stage {
+          height: clamp(206px, 37vh, 260px);
+        }
+      }
+      @media (orientation: landscape) and (max-height: 540px) {
+        main {
+          max-width: 850px;
+        }
+        #remote {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 10px 28px;
+        }
+        #stage {
+          grid-row: 1/5;
+          height: min(68vh, 38vw);
+        }
+        #hint {
+          grid-column: 2;
+        }
+        #pair,
+        #options {
+          max-width: 450px;
+          margin: 14px auto;
+        }
+      }
+      @supports not (aspect-ratio: 1) {
+        #stage {
+          height: 240px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+        #circle {
+          width: 240px;
+          height: 240px;
+        }
+        .nav button,
+        .media button {
+          height: 60px;
+        }
+        #remote > * + * {
+          margin-top: 15px;
+        }
+        #remote {
+          margin-top: 16px;
+        }
+        .brand .mark,
+        .tabs svg,
+        #status:before {
+          margin-right: 6px;
+        }
+        @media (orientation: landscape) and (max-height: 540px) {
+          #remote {
+            display: grid;
+          }
+          #stage {
+            height: 240px;
+          }
+        }
+      }
+      @media (min-height: 721px) and (max-height: 774px) {
+        #remote {
+          --s: 18px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="brand"><i class="mark"></i>Lume</div>
+        <span id="status">Conectando</span
+        ><button id="gear" aria-label="Preferências" data-i="gear"></button>
+      </header>
+      <form id="pair" hidden>
+        <h1>Parear com o projetor</h1>
+        <p>
+          Na mesma rede Wi-Fi, abra <strong>Lume</strong> no projetor e digite o
+          código que aparece na tela.
+        </p>
+        <label for="pin">Código de 6 dígitos</label
+        ><input
+          id="pin"
+          type="text"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          maxlength="6"
+          placeholder="000000"
+          pattern="[0-9]{6}"
+          required
+        />
+        <button class="primary wide">Conectar</button>
+        <p id="err" role="alert"></p>
+        <button type="button" class="wide change" hidden>
+          Alterar IP do projetor
+        </button>
+        <p class="address"></p>
+        <a id="getApp" href="/lume.apk" download="Lume.apk"
+          >Baixar aplicativo Android</a
+        >
+      </form>
+      <section id="remote" hidden>
+        <div class="tabs">
+          <button data-mode="0" data-i="arrows">Setas</button
+          ><button data-mode="1" data-i="mouse">Mouse</button
+          ><button data-mode="2" data-i="pad">Touchpad</button>
+        </div>
+        <p id="hint"></p>
+        <div id="stage">
+          <div id="circle">
+            <button
+              class="up"
+              aria-label="Cima"
+              data-i="up"
+              data-dir="up"
+            ></button
+            ><button
+              class="left"
+              aria-label="Esquerda"
+              data-i="left"
+              data-dir="left"
+            ></button
+            ><button id="ok">OK</button
+            ><button
+              class="right"
+              aria-label="Direita"
+              data-i="right"
+              data-dir="right"
+            ></button
+            ><button
+              class="down"
+              aria-label="Baixo"
+              data-i="down"
+              data-dir="down"
+            ></button>
+          </div>
+          <div id="pad" hidden>
+            <span data-i="pad"></span><b>Toque para clicar</b>
+          </div>
+        </div>
+        <div class="nav">
+          <button data-c="back" data-i="back">Voltar</button
+          ><button data-c="home" data-i="home">Início</button
+          ><button data-c="menu" data-i="menu">Menu</button>
+        </div>
+        <div class="media">
+          <button aria-label="Silenciar" data-c="mute" data-i="mute"></button>
+          <div class="volume">
+            <button
+              aria-label="Diminuir volume"
+              data-c="quieter"
+              data-i="minus"
+            ></button
+            ><span data-i="sound"></span
+            ><button
+              aria-label="Aumentar volume"
+              data-c="louder"
+              data-i="plus"
+            ></button>
+          </div>
+          <button
+            aria-label="Reproduzir ou pausar"
+            data-c="play"
+            data-i="play"
+          ></button>
+        </div>
+        <p id="warn" hidden>
+          Sem resposta. Confira o Wi-Fi e o IP em Preferências.
+        </p>
+      </section>
+      <section id="options" hidden>
+        <h1>Preferências</h1>
+        <p class="address"></p>
+        <label for="speed" class="spread"
+          >Velocidade do mouse <output id="factor"></output></label
+        ><input
+          id="speed"
+          type="range"
+          min="0.4"
+          max="3"
+          step="0.1"
+          value="1.3"
+        />
+        <button class="wide" id="settings" data-c="settings" data-i="gear">
+          Configurações do projetor
+        </button>
+        <button class="wide change" hidden>Alterar IP do projetor</button>
+        <button class="wide" id="forget">Esquecer pareamento</button>
+        <button class="wide primary" id="done">Voltar</button>
+        <p>
+          Use em uma rede privada de confiança. A conexão fica na rede local e
+          usa HTTP sem criptografia.
+        </p>
+        <a id="apk" href="/lume.apk" download="Lume.apk"
+          >Baixar aplicativo Android</a
+        >
+      </section>
+    </main>
+    <script>
+      const $ = (id) => document.getElementById(id),
+        all = (q) => [...document.querySelectorAll(q)];
+      const icons = {
+        arrows:
+          "M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3",
+        mouse: "M4 3l6 18 3-8 8-3Z M13 13l7 7",
+        pad: "M8 13V5a2 2 0 0 1 4 0v7-3a2 2 0 0 1 4 0v3-1a2 2 0 0 1 4 0v4l-2 6H9l-6-8a2 2 0 0 1 3-2l2 2",
+        gear: "M3 6h4m4 0h10M3 18h10m4 0h4M3 12h10m4 0h4M7 4v4M17 10v4M13 16v4",
+        up: "M6 15l6-6 6 6",
+        down: "M6 9l6 6 6-6",
+        left: "M15 6l-6 6 6 6",
+        right: "M9 6l6 6-6 6",
+        back: "M9 5l-6 6 6 6M3 11h11q7 0 7 8",
+        home: "M3 10l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z",
+        menu: "M4 6h16M4 12h16M4 18h16",
+        mute: "M3 9h4l5-5v16l-5-5H3ZM16 10l5 5m0-5-5 5",
+        sound: "M2 9h5l5-5v16l-5-5H2ZM16 9q3 3 0 6M19 6q6 6 0 12",
+        minus: "M5 12h14",
+        plus: "M5 12h14M12 5v14",
+        play: "M4 5l10 7-10 7ZM16 6v12M21 6v12",
+      };
+      const svg = (i) =>
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' +
+        icons[i] +
+        '"/></svg>';
+      all("[data-i]").forEach((b) =>
+        b.insertAdjacentHTML("afterbegin", svg(b.dataset.i)),
+      );
+      const native = !!window.LumeAndroid;
+      if (native) {
+        $("getApp").hidden = $("apk").hidden = true;
+        all(".change").forEach((b) => {
+          b.hidden = false;
+          b.onclick = () => LumeAndroid.changeAddress();
+        });
+      }
+      all(".address").forEach(
+        (b) => (b.textContent = "AC1041-X7  ·  " + location.hostname),
+      );
+      let token = localStorage.lume || "",
+        mode = Number(localStorage.mode || 0),
+        speed = Number(localStorage.speed || 1.2),
+        ok = false;
+      function status(s) {
+        $("status").textContent = s;
+        $("status").className = ok ? "on" : "";
+      }
+      function screen(s) {
+        for (let id of ["options", "pair", "remote"]) $(id).hidden = s !== id;
+        $("gear").hidden = s === "options";
+      }
+      function main() {
+        screen(token ? "remote" : "pair");
+        if (!token) status("Não pareado");
+      }
+      $("done").onclick = main;
+      $("gear").onclick = () => {
+        screen("options");
+        $("settings").hidden = $("forget").hidden = !token;
+      };
+      $("forget").onclick = () => {
+        if (confirm("Remover o pareamento deste celular?")) {
+          delete localStorage.lume;
+          token = "";
+          ok = false;
+          main();
+        }
+      };
+      $("speed").value = speed;
+      $("speed").oninput = () => {
+        speed = +$("speed").value;
+        localStorage.speed = speed;
+        $("factor").textContent = speed.toFixed(1).replace(".", ",") + "×";
+      };
+      $("speed").oninput();
+      async function post(path, body, key, ms = 2200) {
+        const ctl = new AbortController(),
+          timer = setTimeout(() => ctl.abort(), ms);
+        try {
+          const r = await fetch("/" + path, {
+            method: "POST",
+            headers: { "X-Lume": key },
+            body,
+            signal: ctl.signal,
+          });
+          return [r.status, await r.text()];
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+      async function pair(code) {
+        $("err").textContent = "";
+        status("Conectando");
+        $("pair").querySelector("button").disabled = true;
+        try {
+          let [n, v] = await post("pair", code, "pair", 6500);
+          if (n !== 200 || v.length !== 32) {
+            $("err").textContent =
+              "Código inválido ou expirado. Confira a tela do projetor.";
+            return;
+          }
+          localStorage.lume = token = v;
+          $("pin").value = "";
+          ok = true;
+          status("AC1041-X7");
+          setMode(mode);
+          send("ping");
+        } catch {
+          $("err").textContent =
+            "Sem resposta. Confira o Wi-Fi e o endereço do projetor.";
+        } finally {
+          $("pair").querySelector("button").disabled = false;
+          main();
+        }
+      }
+      $("pair").onsubmit = (e) => {
+        e.preventDefault();
+        pair($("pin").value);
+      };
+      let queue = [],
+        pending = false;
+      const limit = (n) => Math.max(-999, Math.min(999, Math.round(n)));
+      function move(x, y) {
+        const last = queue[queue.length - 1];
+        if (last && last.xy) {
+          last.xy[0] += x;
+          last.xy[1] += y;
+        } else queue.push({ xy: [x, y], t: Date.now() });
+        run();
+      }
+      function send(c) {
+        if (
+          !token ||
+          queue.length >= 9 ||
+          (c === "ping" && (pending || queue.length))
+        )
+          return;
+        queue.push({ c, t: Date.now() });
+        run();
+      }
+      async function run() {
+        if (pending || !token) return;
+        pending = true;
+        try {
+          while (queue.length) {
+            const a = queue.shift();
+            if (Date.now() - a.t > 550) continue;
+            const cmd = a.xy ? "move " + a.xy.map(limit).join(" ") : a.c;
+            let [n] = await post("control", cmd, token);
+            if (n === 401) {
+              delete localStorage.lume;
+              token = "";
+              ok = false;
+              main();
+              queue = [];
+              if (secret && !hadRetry) {
+                hadRetry = true;
+                pair(secret);
+              }
+              break;
+            }
+            if (n !== 200) throw Error();
+            ok = true;
+            status("AC1041-X7");
+            $("warn").hidden = true;
+          }
+        } catch {
+          ok = false;
+          queue = [];
+          status("Sem conexão");
+          $("warn").hidden = false;
+          stop();
+        } finally {
+          pending = false;
+        }
+      }
+      let timer, active;
+      function stop() {
+        clearTimeout(timer);
+        if (active) active.classList.remove("hit");
+        active = null;
+      }
+      const directions = {
+        up: [0, -1],
+        down: [0, 1],
+        left: [-1, 0],
+        right: [1, 0],
+      };
+      function key(b, hold) {
+        let d = b.dataset.dir,
+          c = b.dataset.c;
+        if (d && mode === 1) {
+          let dist = hold ? Math.min(17, 3 + hold * 0.01) : 5;
+          move(...directions[d].map((n) => n * speed * dist));
+        } else send(d || c || (mode === 1 ? "click" : "ok"));
+      }
+      function setMode(n) {
+        stop();
+        localStorage.mode = mode = n;
+        all("[data-mode]").forEach((b, i) => {
+          b.classList.toggle("sel", i === n);
+          b.setAttribute("aria-pressed", i === n);
+        });
+        $("circle").hidden = n === 2;
+        $("pad").hidden = n !== 2;
+        $("circle").classList.toggle("mouse", n === 1);
+        $("ok").innerHTML = n === 1 ? svg("mouse") : "OK";
+        $("ok").setAttribute("aria-label", n === 1 ? "Clique" : "OK");
+        $("hint").textContent = [
+          "Use as setas para navegar e OK para selecionar",
+          "Segure uma seta para mover e toque no centro para clicar",
+          "Deslize para mover · Dois dedos para rolar",
+        ][n];
+        if (n === 1 && token && ok) move(1, 0);
+      }
+      all("[data-mode]").forEach(
+        (b) => (b.onclick = () => setMode(+b.dataset.mode)),
+      );
+      all("[data-c],[data-dir],#ok").forEach((b) => {
+        b.onpointerdown = (e) => {
+          if (!e.isPrimary || e.button !== 0) return;
+          e.preventDefault();
+          stop();
+          b.setPointerCapture(e.pointerId);
+          active = b;
+          b.classList.add("hit");
+          key(b, 0);
+          let start = Date.now(),
+            m = b.dataset.dir && mode === 1;
+          function again() {
+            if (active !== b) return;
+            key(b, Date.now() - start);
+            timer = setTimeout(again, m ? 34 : 142);
+          }
+          if (b.dataset.dir || ["louder", "quieter"].includes(b.dataset.c))
+            timer = setTimeout(again, m ? 105 : 390);
+        };
+        b.onlostpointercapture =
+          b.onpointerup =
+          b.onpointercancel =
+            () => {
+              if (active === b) stop();
+            };
+        b.onclick = (e) => {
+          if (e.detail === 0) key(b, 0);
+        };
+      });
+      const pad = $("pad"),
+        pts = new Map();
+      let tap = false,
+        start,
+        scroll = 0;
+      pad.onpointerdown = (e) => {
+        pad.setPointerCapture(e.pointerId);
+        tap = pts.size === 0;
+        start = Date.now();
+        scroll = 0;
+        pts.set(e.pointerId, { x: e.clientX, y: e.clientY, total: 0 });
+        pad.classList.add("active");
+      };
+      pad.onpointermove = (e) => {
+        const p = pts.get(e.pointerId);
+        if (!p) return;
+        let dx = e.clientX - p.x,
+          dy = e.clientY - p.y;
+        p.x = e.clientX;
+        p.y = e.clientY;
+        p.total += Math.hypot(dx, dy);
+        if (pts.size > 1) {
+          tap = false;
+          scroll += dy / 2;
+          if (Math.abs(scroll) > 27) {
+            send("wheel " + Math.sign(scroll));
+            scroll = 0;
+          }
+        } else if (p.total > 4) {
+          tap = false;
+          move(dx * speed, dy * speed);
+        }
+      };
+      pad.onpointerup = (e) => {
+        if (tap && Date.now() - start < 450) send("click");
+        tap = false;
+        pts.delete(e.pointerId);
+        if (!pts.size) pad.classList.remove("active");
+      };
+      pad.onpointercancel = () => {
+        tap = false;
+        pts.clear();
+        pad.classList.remove("active");
+      };
+      window.onblur = () => {
+        stop();
+        pad.onpointercancel();
+        queue = [];
+      };
+      document.oncontextmenu = (e) => e.preventDefault();
+      document.onvisibilitychange = () => {
+        if (!document.hidden) send("ping");
+      };
+      setInterval(() => {
+        if (!document.hidden) send("ping");
+      }, 6500);
+      let hadRetry = false;
+      const secret = location.hash.slice(1);
+      if (secret) history.replaceState(null, "", "/");
+      setMode(mode);
+      main();
+      if (token) send("ping");
+      else if (secret) pair(secret);
+    </script>
+  </body>
+</html>
