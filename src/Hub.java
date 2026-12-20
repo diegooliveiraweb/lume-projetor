@@ -224,12 +224,12 @@ public class Hub extends Service {
           if (key.equals("connection") && v.equalsIgnoreCase("close")) close = true;
         }
         if (length < 0
-            || length > 128
+            || length > 1024
             || !host.equals(address)
             || (!origin.isEmpty() && !origin.equals("http://" + host))) return;
         byte[] b = new byte[length];
         new DataInputStream(in).readFully(b);
-        String body = new String(b, US_ASCII);
+        String body = new String(b, UTF_8);
         String path = first[1], type = "text/plain";
         int code = 200;
         byte[] result = new byte[0];
@@ -248,7 +248,17 @@ public class Hub extends Service {
         } else if (first[0].equals("POST") && path.equals("/control")) {
           if (auth.length() != 32
               || !Arrays.asList(prefs.getString("list", "").split(",")).contains(auth)) code = 401;
-          else if ("settings".equals(body)) {
+          else if (body.startsWith("text ") || body.startsWith("paste ")) {
+            boolean paste = body.startsWith("paste ");
+            try {
+              if (!controls.type(
+                  getSystemService(ClipboardManager.class), body.substring(paste ? 6 : 5), paste))
+                code = 400;
+            } catch (IOException | RuntimeException failure) {
+              controls.close();
+              code = 503;
+            }
+          } else if ("settings".equals(body)) {
             try {
               startActivity(
                   new Intent()

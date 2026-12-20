@@ -102,7 +102,53 @@ public class Main extends Activity {
                 .show());
     LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(-2, dp(50));
     fp.topMargin = dp(24);
-    left.addView(forget, fp);
+    LinearLayout buttons = new LinearLayout(this);
+    Button test = new Button(this);
+    test.setText("Testar teclado");
+    test.setAllCaps(false);
+    test.setTextSize(16);
+    test.setPadding(dp(18), 0, dp(18), 0);
+    test.setBackground(bg(0xff323346, 14));
+    forget.setBackground(bg(0xff323346, 14));
+    test.setOnFocusChangeListener(forget.getOnFocusChangeListener());
+    test.setOnClickListener(
+        v -> {
+          EditText input = new EditText(this);
+          input.setHint("Digite no Lume do celular");
+          input.setSingleLine(true);
+          input.setPadding(dp(24), dp(14), dp(24), dp(14));
+          input.setShowSoftInputOnFocus(false);
+          input.setSaveEnabled(false);
+          input.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+          input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+          AlertDialog demo =
+              new AlertDialog.Builder(this)
+                  .setTitle("Testar teclado")
+                  .setMessage("Envie um texto pelo celular. Ao fechar, o texto será descartado.")
+                  .setView(input)
+                  .setPositiveButton("Fechar", null)
+                  .create();
+          // Hi keyboard exposes Enter on the numeric keypad.
+          input.setOnKeyListener(
+              (field, code, event) -> {
+                if (code != KeyEvent.KEYCODE_NUMPAD_ENTER) return false;
+                if (event.getAction() == KeyEvent.ACTION_DOWN) demo.setTitle("Enter recebido");
+                return true;
+              });
+          input.setOnEditorActionListener(
+              (field, id, event) -> {
+                demo.setTitle("Enter recebido");
+                return true;
+              });
+          demo.show();
+          input.requestFocus();
+        });
+    LinearLayout.LayoutParams firstButton = new LinearLayout.LayoutParams(-2, dp(50));
+    firstButton.topMargin = dp(24);
+    firstButton.rightMargin = dp(12);
+    buttons.addView(test, firstButton);
+    buttons.addView(forget, fp);
+    left.addView(buttons);
     qr = new ImageView(this);
     qr.setBackground(bg(Color.WHITE, 20));
     qr.setPadding(dp(14), dp(14), dp(14), dp(14));

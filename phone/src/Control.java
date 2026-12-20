@@ -118,7 +118,7 @@ public class Control extends Activity {
 
   public void onBackPressed() {
     web.evaluateJavascript(
-        "if(!document.getElementById('options').hidden){main();true}else{false}",
+        "if(!document.getElementById('options').hidden||!document.getElementById('keyboard').hidden){main();true}else{false}",
         v -> {
           if (!"true".equals(v)) finish();
         });

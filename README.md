@@ -10,6 +10,19 @@ Use o celular como controle remoto do **AC1041-X7**. Navegue pelas setas, mova o
   <img src="docs/touchpad.png" width="30%" alt="Touchpad com área de gestos">
 </p>
 
+## Digitar pelo celular
+
+<img src="docs/teclado.png" width="285" alt="Tela de envio de texto e teclas de edição">
+
+1. Atualize o receptor **e** o aplicativo Android para a versão 1.1.0 ou posterior. No navegador, recarregue a página depois de atualizar o receptor.
+2. Selecione um campo de busca ou de edição na projeção. No celular, toque no ícone de **teclado** ao lado das preferências.
+3. Use o teclado do celular para escrever ou colar até 256 caracteres por vez. Toque em **Enviar**. O Lume envia o texto sem confirmar a busca.
+4. **Apagar**, **Espaço** e **Enter** atuam diretamente no projetor. Se o aplicativo ignorar o Enter numérico, feche o painel com **×** e use **OK** ou selecione a lupa na projeção.
+
+O texto com acentos e emojis usa temporariamente a área de transferência do projetor. A opção **Usar colagem para todo texto** também envia por colagem as frases sem acentos. Alguns apps usam teclados próprios e podem recusar colagem ou teclas externas. Evite digitar senhas e dados pessoais, pois o tráfego local não é criptografado.
+
+Para experimentar sem fazer uma busca, abra **Lume → Testar teclado** no projetor. O campo é descartado ao fechar.
+
 ## Antes de instalar
 
 | Dispositivo | Requisitos |

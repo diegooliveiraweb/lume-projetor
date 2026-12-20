@@ -499,6 +499,139 @@
           --s: 18px;
         }
       }
+
+      #typeOpen,
+      #typeClose {
+        height: 44px;
+        width: 44px;
+        border-radius: 50%;
+        margin-right: 8px;
+      }
+      #typeOpen {
+        background: var(--lilac);
+        color: #211a39;
+      }
+      #typeClose {
+        margin: 0;
+      }
+      #keyboard {
+        margin-top: 24px;
+      }
+      #keyboard h1 {
+        font-size: 27px;
+        margin-bottom: 8px;
+      }
+      #keyboard p {
+        font-size: 14px;
+        margin: 0 0 16px;
+      }
+      #compose {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+      #draft {
+        min-width: 0;
+        flex: 1;
+        font-size: 17px;
+      }
+      #push {
+        width: 90px;
+        border-radius: 16px;
+      }
+      #keyboard button:disabled {
+        opacity: 0.55;
+      }
+      #result {
+        display: block;
+        color: var(--lime);
+        min-height: 22px;
+        font-size: 14px;
+      }
+      #result.error {
+        color: #ffbf90;
+      }
+      #keyboard .keys {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        margin-top: 8px;
+      }
+      .keys button {
+        min-height: 54px;
+        font-size: 14px;
+        border-radius: 16px;
+        gap: 4px;
+      }
+      .keys svg {
+        width: 20px;
+      }
+      .keys button:last-child {
+        color: #19142e;
+        background: var(--lilac);
+      }
+      #keyboard .label {
+        margin-top: 16px;
+        color: #c9c9da;
+        font-weight: 600;
+        font-size: 14px;
+      }
+      #keyboard .choice {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 15px 0;
+        font-size: 14px;
+      }
+      #clip {
+        width: 19px;
+        height: 19px;
+        accent-color: var(--lilac);
+        padding: 0;
+        margin: 0;
+      }
+      #keyboard .privacy {
+        font-size: 13px;
+        color: #b6b5cb;
+      }
+      @media (max-width: 374px) {
+        #status {
+          font-size: 11px;
+          margin-right: 7px;
+          gap: 4px;
+        }
+        main {
+          padding-inline: 12px;
+        }
+        .brand {
+          font-size: 21px;
+          gap: 6px;
+        }
+        #typeOpen {
+          margin-right: 4px;
+        }
+        .keys button {
+          font-size: 13px;
+          padding: 2px;
+        }
+      }
+      @media (max-height: 550px) {
+        #keyboard {
+          margin-top: 10px;
+        }
+        #keyboard h1 {
+          font-size: 22px;
+        }
+        #keyboard p {
+          margin-bottom: 9px;
+        }
+        #keyboard .label {
+          margin-top: 8px;
+        }
+        .keys button {
+          min-height: 44px;
+        }
+      }
     </style>
   </head>
   <body>
@@ -506,8 +639,53 @@
       <header>
         <div class="brand"><i class="mark"></i>Lume</div>
         <span id="status">Conectando</span
-        ><button id="gear" aria-label="Preferências" data-i="gear"></button>
+        ><button
+          hidden
+          id="typeOpen"
+          data-i="keyboard"
+          aria-label="Teclado"
+          title="Teclado"
+        ></button>
+        <button
+          hidden
+          id="typeClose"
+          data-i="close"
+          aria-label="Voltar ao controle"
+        ></button>
+        <button id="gear" aria-label="Preferências" data-i="gear"></button>
       </header>
+      <section id="keyboard" hidden>
+        <h1>Teclado</h1>
+        <p>Selecione um campo de texto na projeção e escreva aqui.</p>
+        <form id="compose">
+          <input
+            id="draft"
+            type="text"
+            maxlength="256"
+            autocomplete="off"
+            autocapitalize="off"
+            enterkeyhint="send"
+            aria-label="Texto para o projetor"
+            placeholder="Digite ou cole aqui"
+          />
+          <button class="primary" id="push" disabled>Enviar</button>
+        </form>
+        <output id="result" role="status" aria-live="polite"></output>
+        <div class="label">Teclas no projetor</div>
+        <div class="keys">
+          <button data-c="delete" data-i="del">Apagar</button>
+          <button data-c="space">Espaço</button>
+          <button data-c="enter" data-i="enter">Enter</button>
+        </div>
+        <label class="choice"
+          ><input type="checkbox" id="clip" /> Usar colagem para todo
+          texto</label
+        >
+        <p class="privacy">
+          Acentos e emojis usam a área de transferência do projetor. A conexão
+          não é criptografada. Evite enviar senhas ou dados pessoais.
+        </p>
+      </section>
       <form id="pair" hidden>
         <h1>Parear com o projetor</h1>
         <p>
@@ -640,6 +818,11 @@
           "M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3",
         mouse: "M4 3l6 18 3-8 8-3Z M13 13l7 7",
         pad: "M8 13V5a2 2 0 0 1 4 0v7-3a2 2 0 0 1 4 0v3-1a2 2 0 0 1 4 0v4l-2 6H9l-6-8a2 2 0 0 1 3-2l2 2",
+        keyboard:
+          "M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2M6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M8 15h8",
+        close: "M6 6l12 12M6 18L18 6",
+        del: "M9 5h12v14H9l-7-7Z M12 9l6 6m0-6-6 6",
+        enter: "M21 5v10H4m5-5-5 5 5 5",
         gear: "M3 6h4m4 0h10M3 18h10m4 0h4M3 12h10m4 0h4M7 4v4M17 10v4M13 16v4",
         up: "M6 15l6-6 6 6",
         down: "M6 9l6 6 6-6",
@@ -681,14 +864,87 @@
         $("status").className = ok ? "on" : "";
       }
       function screen(s) {
-        for (let id of ["options", "pair", "remote"]) $(id).hidden = s !== id;
-        $("gear").hidden = s === "options";
+        for (let id of ["options", "pair", "remote", "keyboard"])
+          $(id).hidden = s !== id;
+        $("gear").hidden = s === "options" || s === "keyboard";
+        $("typeOpen").hidden = s !== "remote";
+        $("typeClose").hidden = s !== "keyboard";
+        if (s !== "keyboard") {
+          $("draft").value = "";
+          $("result").textContent = "";
+        }
       }
       function main() {
         screen(token ? "remote" : "pair");
         if (!token) status("Não pareado");
       }
       $("done").onclick = main;
+      const draft = $("draft"),
+        push = $("push"),
+        feedback = $("result");
+      let typing = false;
+      function tip(message, error = false) {
+        feedback.classList.toggle("error", error);
+        feedback.textContent = message;
+      }
+      function busyTyping(value) {
+        typing = value;
+        push.disabled = typing || !draft.value;
+        push.textContent = typing ? "Enviando…" : "Enviar";
+        all("#keyboard .keys button").forEach((b) => (b.disabled = typing));
+      }
+      $("typeOpen").onclick = () => {
+        stop();
+        screen("keyboard");
+        busyTyping(typing);
+        draft.focus();
+      };
+      $("typeClose").onclick = main;
+      draft.oninput = () => {
+        tip("");
+        push.disabled = typing || !draft.value;
+      };
+      $("compose").onsubmit = async (e) => {
+        e.preventDefault();
+        if (typing || !token || !draft.value) return;
+        const text = draft.value;
+        const cmd = ($("clip").checked ? "paste " : "text ") + text;
+        busyTyping(true);
+        tip("Enviando ao projetor…");
+        try {
+          const [n] = await post("control", cmd, token, 6000);
+          if (n === 401) {
+            delete localStorage.lume;
+            token = "";
+            ok = false;
+            main();
+            return;
+          }
+          if (n === 400) {
+            tip(
+              "Atualize o receptor Lume no projetor para usar o teclado.",
+              true,
+            );
+            return;
+          }
+          if (n !== 200) throw Error();
+          ok = true;
+          status("AC1041-X7");
+          if (draft.value === text) draft.value = "";
+          tip("Enviado. Use Enter para confirmar.");
+        } catch {
+          tip(
+            "Sem confirmação. Confira o campo na projeção antes de reenviar.",
+            true,
+          );
+        } finally {
+          busyTyping(false);
+        }
+      };
+      $("keyboard").addEventListener("mousedown", (e) => {
+        if (e.target.closest("button")) e.preventDefault();
+      });
+
       $("gear").onclick = () => {
         screen("options");
         $("settings").hidden = $("forget").hidden = !token;
@@ -794,6 +1050,13 @@
               }
               break;
             }
+            if (n === 400 && !$("keyboard").hidden) {
+              tip(
+                "Atualize o receptor Lume no projetor para usar o teclado.",
+                true,
+              );
+              continue;
+            }
             if (n !== 200) throw Error();
             ok = true;
             status("AC1041-X7");
@@ -803,6 +1066,7 @@
           ok = false;
           queue = [];
           status("Sem conexão");
+          if (!$("keyboard").hidden) tip("Sem conexão com o projetor.", true);
           $("warn").hidden = false;
           stop();
         } finally {
@@ -867,7 +1131,10 @@
             key(b, Date.now() - start);
             timer = setTimeout(again, m ? 34 : 142);
           }
-          if (b.dataset.dir || ["louder", "quieter"].includes(b.dataset.c))
+          if (
+            b.dataset.dir ||
+            ["louder", "quieter", "delete"].includes(b.dataset.c)
+          )
             timer = setTimeout(again, m ? 105 : 390);
         };
         b.onlostpointercapture =
@@ -931,10 +1198,10 @@
       };
       document.oncontextmenu = (e) => e.preventDefault();
       document.onvisibilitychange = () => {
-        if (!document.hidden) send("ping");
+        if (!document.hidden && !typing) send("ping");
       };
       setInterval(() => {
-        if (!document.hidden) send("ping");
+        if (!document.hidden && !typing) send("ping");
       }, 6500);
       let hadRetry = false;
       const secret = location.hash.slice(1);
