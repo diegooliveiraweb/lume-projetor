@@ -10,6 +10,12 @@ Use o celular como controle remoto do **AC1041-X7**. Navegue pelas setas, mova o
   <img src="docs/touchpad.png" width="30%" alt="Touchpad com área de gestos">
 </p>
 
+## Atalho de Bluetooth
+
+Na tela principal, toque em **?** entre o teclado e as preferências para abrir as configurações de Bluetooth do projetor. Use as setas e **OK** para navegar pelos dispositivos. O atalho não altera os pareamentos.
+
+O atalho e o envio automático de Enter exigem a versão **1.3.0** ou posterior no projetor e no celular. Se usa o navegador, atualize o receptor e recarregue a página.
+
 ## Foco e ponteiro
 
 A partir da versão **1.2.0**, atualize o receptor no projetor e o aplicativo no celular. Para usar no navegador, atualize o receptor e recarregue a página.
@@ -24,10 +30,11 @@ Os comandos de foco e a visibilidade do ponteiro dependem do firmware. Ambos for
 
 <img src="docs/teclado.png" width="285" alt="Tela de envio de texto e teclas de edição">
 
-1. Atualize o receptor **e** o aplicativo Android para a versão 1.1.0 ou posterior. No navegador, recarregue a página depois de atualizar o receptor.
+1. Atualize o receptor **e** o aplicativo Android para a versão 1.3.0 ou posterior. No navegador, recarregue a página depois de atualizar o receptor.
 2. Selecione um campo de busca ou de edição na projeção. No celular, toque no ícone de **teclado** ao lado das preferências.
-3. Use o teclado do celular para escrever ou colar até 256 caracteres por vez. Toque em **Enviar**. O Lume envia o texto sem confirmar a busca.
-4. **Apagar**, **Espaço** e **Enter** atuam diretamente no projetor. Se o aplicativo ignorar o Enter numérico, feche o painel com **×** e use **OK** ou selecione a lupa na projeção.
+3. Use o teclado do celular para escrever ou colar até 256 caracteres por vez. Toque em **Enviar** ou use a tecla de envio do celular. O projetor recebe o texto e um Enter. Depois da confirmação, o celular volta à tela principal do controle no mesmo modo de navegação.
+4. Se não houver confirmação, confira o campo na projeção antes de tentar de novo para evitar duplicar o envio.
+5. **Apagar**, **Espaço** e **Enter** atuam diretamente no projetor. Se o aplicativo ignorar o Enter numérico, feche o painel com **×** e use **OK** ou selecione a lupa na projeção.
 
 O texto com acentos e emojis usa temporariamente a área de transferência do projetor. A opção **Usar colagem para todo texto** também envia por colagem as frases sem acentos. Alguns apps usam teclados próprios e podem recusar colagem ou teclas externas. Evite digitar senhas e dados pessoais, pois o tráfego local não é criptografado.
 

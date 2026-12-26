@@ -124,11 +124,39 @@
         border: 4px solid #171824;
         border-radius: 50%;
       }
+      #help,
       #gear {
         width: 44px;
         height: 44px;
         border: 1px solid var(--line);
         background: transparent;
+      }
+      #help {
+        margin-right: 8px;
+        color: var(--lilac);
+      }
+      header button {
+        flex-shrink: 0;
+      }
+      @media (max-width: 395px) {
+        header.withHelp .brand {
+          gap: 6px;
+          font-size: 21px;
+        }
+        header.withHelp #status {
+          font-size: 11px;
+          gap: 4px;
+          margin-right: 7px;
+        }
+        header.withHelp #help,
+        header.withHelp #typeOpen {
+          margin-right: 4px;
+        }
+      }
+      @media (max-width: 348px) {
+        header.withHelp .mark {
+          display: none;
+        }
       }
       #gear svg {
         width: 21px;
@@ -725,11 +753,21 @@
           data-i="close"
           aria-label="Voltar ao controle"
         ></button>
+        <button
+          id="help"
+          hidden
+          data-i="help"
+          aria-label="Ajuda: abrir Bluetooth do projetor"
+          title="Bluetooth do projetor"
+        ></button>
         <button id="gear" aria-label="Preferências" data-i="gear"></button>
       </header>
       <section id="keyboard" hidden>
         <h1>Teclado</h1>
-        <p>Selecione um campo de texto na projeção e escreva aqui.</p>
+        <p>
+          Selecione um campo no projetor. Enviar também pressiona Enter e volta
+          ao controle.
+        </p>
         <form id="compose">
           <input
             id="draft"
@@ -909,6 +947,7 @@
         close: "M6 6l12 12M6 18L18 6",
         del: "M9 5h12v14H9l-7-7Z M12 9l6 6m0-6-6 6",
         enter: "M21 5v10H4m5-5-5 5 5 5",
+        help: "M8.5 8.2a3.6 3.6 0 1 1 5.7 2.9C12.6 12.2 12 12.6 12 14.2M12 18.2v.2",
         gear: "M3 6h4m4 0h10M3 18h10m4 0h4M3 12h10m4 0h4M7 4v4M17 10v4M13 16v4",
         up: "M6 15l6-6 6 6",
         down: "M6 9l6 6 6-6",
@@ -956,6 +995,10 @@
           $(id).hidden = s !== id;
         $("gear").hidden = s === "options" || s === "keyboard";
         $("typeOpen").hidden = s !== "remote";
+        $("help").hidden = s !== "remote";
+        document
+          .querySelector("header")
+          .classList.toggle("withHelp", s === "remote");
         $("typeClose").hidden = s !== "keyboard";
         if (s !== "keyboard") {
           $("draft").value = "";
@@ -966,6 +1009,7 @@
         screen(token ? "remote" : "pair");
         if (!token) status("Não pareado");
       }
+      $("help").onclick = () => send("bluetooth");
       $("done").onclick = main;
       const draft = $("draft"),
         push = $("push"),
@@ -996,7 +1040,7 @@
         e.preventDefault();
         if (typing || !token || !draft.value) return;
         const text = draft.value;
-        const cmd = ($("clip").checked ? "paste " : "text ") + text;
+        const cmd = ($("clip").checked ? "submitPaste " : "submitText ") + text;
         busyTyping(true);
         tip("Enviando ao projetor…");
         try {
@@ -1018,8 +1062,11 @@
           if (n !== 200) throw Error();
           ok = true;
           status("AC1041-X7");
-          if (draft.value === text) draft.value = "";
-          tip("Enviado. Use Enter para confirmar.");
+          if (!$("keyboard").hidden && draft.value === text) {
+            draft.blur();
+            main();
+            window.scrollTo(0, 0);
+          }
         } catch {
           tip(
             "Sem confirmação. Confira o campo na projeção antes de reenviar.",
@@ -1151,6 +1198,14 @@
                 pair(secret);
               }
               break;
+            }
+            if ((n === 400 || n === 404) && cmd === "bluetooth") {
+              $("warn").textContent =
+                n === 400
+                  ? "Atualize o Lume no projetor para abrir o Bluetooth."
+                  : "O projetor não encontrou a tela de Bluetooth.";
+              $("warn").hidden = false;
+              continue;
             }
             if (n === 400 && (isFocus(cmd) || isSwitch(cmd))) {
               $("warn").textContent =

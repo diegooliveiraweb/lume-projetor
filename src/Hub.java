@@ -248,26 +248,35 @@ public class Hub extends Service {
         } else if (first[0].equals("POST") && path.equals("/control")) {
           if (auth.length() != 32
               || !Arrays.asList(prefs.getString("list", "").split(",")).contains(auth)) code = 401;
-          else if (body.startsWith("text ") || body.startsWith("paste ")) {
-            boolean paste = body.startsWith("paste ");
+          else if (body.startsWith("text ")
+              || body.startsWith("paste ")
+              || body.startsWith("submitText ")
+              || body.startsWith("submitPaste ")) {
+            boolean paste = body.startsWith("paste ") || body.startsWith("submitPaste ");
+            boolean submit = body.startsWith("submit");
             try {
               if (!controls.type(
-                  getSystemService(ClipboardManager.class), body.substring(paste ? 6 : 5), paste))
-                code = 400;
+                  getSystemService(ClipboardManager.class),
+                  body.substring(body.indexOf(' ') + 1),
+                  paste,
+                  submit)) code = 400;
             } catch (IOException | RuntimeException failure) {
               controls.close();
               code = 503;
             }
-          } else if ("settings".equals(body)) {
+          } else if ("settings".equals(body) || "bluetooth".equals(body)) {
             try {
-              startActivity(
-                  new Intent()
-                      .setClassName(
-                          "com.kystar.projector.settings",
-                          "com.kystar.projector.settings.MainSettingsActivity")
-                      .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-            } catch (Exception e) {
-              code = 503;
+              Intent screen =
+                  "bluetooth".equals(body)
+                      ? new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)
+                          .setPackage("com.kystar.projector.settings")
+                      : new Intent()
+                          .setClassName(
+                              "com.kystar.projector.settings",
+                              "com.kystar.projector.settings.MainSettingsActivity");
+              startActivity(screen.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (ActivityNotFoundException | SecurityException e) {
+              code = 404;
             }
           } else
             try {

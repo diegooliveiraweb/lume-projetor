@@ -155,7 +155,8 @@ final class Controls {
     }
   }
 
-  synchronized boolean type(ClipboardManager clipboard, String text, boolean forcePaste)
+  synchronized boolean type(
+      ClipboardManager clipboard, String text, boolean forcePaste, boolean submit)
       throws IOException {
     if (text.isEmpty() || text.length() > 256) return false;
     boolean unicode = false;
@@ -176,6 +177,8 @@ final class Controls {
         SystemClock.sleep(6);
       }
     }
+    // Hold the same lock through Enter so a second controller cannot interleave keystrokes.
+    if (submit) press(codes.get("enter"));
     return true;
   }
 
