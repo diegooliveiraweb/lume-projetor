@@ -21,7 +21,7 @@ public class Hub extends Service {
   static String pin = "", qr = "";
   static long expiry, locked;
   static int failures;
-  final Controls controls = new Controls();
+  final Controls controls = new Controls(this);
   volatile boolean running = true;
   volatile ServerSocket server;
   final ThreadPoolExecutor pool =

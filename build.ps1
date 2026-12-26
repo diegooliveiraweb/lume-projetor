@@ -22,7 +22,7 @@ New-Item -ItemType Directory -Force -Path $stage,"$PSScriptRoot\.local" | Out-Nu
 $zxing = "$dist\zxing-3.5.3.jar"
 if (!(Test-Path -LiteralPath $zxing)) {
     curl.exe -fsSL --retry 2 --max-time 60 'https://repo.maven.apache.org/maven2/com/google/zxing/core/3.5.3/core-3.5.3.jar' -o $zxing
-    Assert-LumeBuild$zxing
+    Assert-LumeBuild
 }
 if ((Get-FileHash $zxing).Hash -ne '8D8064C1636FDAEF7189DD9055C7D59950A8940A12F2293956446EC3C109FD82') {
     throw 'ZXing SHA-256 mismatch'

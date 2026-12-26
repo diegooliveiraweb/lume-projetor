@@ -10,6 +10,16 @@ Use o celular como controle remoto do **AC1041-X7**. Navegue pelas setas, mova o
   <img src="docs/touchpad.png" width="30%" alt="Touchpad com área de gestos">
 </p>
 
+## Foco e ponteiro
+
+A partir da versão **1.2.0**, atualize o receptor no projetor e o aplicativo no celular. Para usar no navegador, atualize o receptor e recarregue a página.
+
+- **Foco − e +** ficam abaixo do volume nos três modos. Toque para dar um passo ou segure para repetir. Cada pulso termina no próprio projetor, mesmo se o Wi-Fi cair.
+- **Mouse** e **Touchpad** mostram o ponteiro. Toque em **Setas** para ocultá-lo e voltar a navegar nos menus. Se o mouse virtual do controle físico estiver ligado, selecionar **Setas** também o desativa.
+- Se tiver usado outro controle, toque novamente na aba desejada para sincronizar o modo.
+
+Os comandos de foco e a visibilidade do ponteiro dependem do firmware. Ambos foram testados no AC1041-X7 com Android 9.
+
 ## Digitar pelo celular
 
 <img src="docs/teclado.png" width="285" alt="Tela de envio de texto e teclas de edição">

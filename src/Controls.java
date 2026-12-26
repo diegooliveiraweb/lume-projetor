@@ -3,13 +3,72 @@ package br.lume.projetor;
 import android.content.ClipData;
 import android.content.ClipDescription;
 import android.content.ClipboardManager;
+import android.content.Context;
+import android.hardware.input.InputManager;
 import android.os.SystemClock;
+import android.view.PointerIcon;
 import java.io.*;
 import java.nio.*;
 import java.util.*;
 
 final class Controls {
   private FileOutputStream keys, mouse;
+  private final Context context;
+
+  Controls(Context context) {
+    this.context = context;
+  }
+
+  // The Kystar remote emulates a pointer independently of the Linux Hi mouse.
+  // Sending the toggle twice would turn it back on, so only act on a positive reading.
+  private void disableRemoteMouse() throws IOException {
+    boolean enabled;
+    try {
+      enabled =
+          "true"
+              .equals(
+                  Class.forName("android.os.SystemProperties")
+                      .getMethod("get", String.class)
+                      .invoke(null, "persist.virtual.mouse"));
+    } catch (ReflectiveOperationException | RuntimeException unsupported) {
+      return;
+    }
+    if (enabled) {
+      press(204);
+      SystemClock.sleep(120);
+    }
+  }
+
+  private boolean pointerHidden;
+
+  private boolean pointer(boolean show) throws IOException {
+    if (!show) disableRemoteMouse();
+    try {
+      // Android 9 vendor firmware exposes this on its InputManager.
+      InputManager.class
+          .getMethod("setPointerIconType", int.class)
+          .invoke(
+              context.getSystemService(InputManager.class),
+              show ? PointerIcon.TYPE_ARROW : PointerIcon.TYPE_NULL);
+      pointerHidden = !show;
+    } catch (ReflectiveOperationException | RuntimeException unsupported) {
+      android.util.Log.w("Lume", "Pointer type unavailable", unsupported);
+      if (!show) return false;
+    }
+    if (show) events(mouse, 2, 0, 1, 0, 0, 0, 2, 0, -1, 0, 0, 0);
+    return true;
+  }
+
+  private void focus(int code) throws IOException {
+    // Key release is local. No outstanding motor command depends on a network round trip.
+    try {
+      events(keys, 1, code, 1, 0, 0, 0);
+      SystemClock.sleep(65);
+    } finally {
+      events(keys, 1, code, 0, 0, 0, 0);
+    }
+  }
+
   private static final Map<String, Integer> codes = new HashMap<>();
 
   static {
@@ -123,6 +182,15 @@ final class Controls {
   synchronized boolean run(String data) throws IOException {
     connect();
     if ("ping".equals(data)) return true;
+    if ("arrows".equals(data)) return pointer(false);
+    if ("pointer".equals(data)) return pointer(true);
+    if ("focusPlus".equals(data) || "focusMinus".equals(data)) {
+      focus("focusPlus".equals(data) ? 203 : 202);
+      return true;
+    }
+    if (pointerHidden
+        && (data.startsWith("move ") || data.startsWith("wheel ") || data.equals("click")))
+      pointer(true);
     if (codes.containsKey(data) || "click".equals(data)) {
       boolean m = data.equals("click");
       int k = m ? 272 : codes.get(data);

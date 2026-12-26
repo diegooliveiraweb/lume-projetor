@@ -155,7 +155,7 @@
         box-shadow: 0 0 9px #c9fa8466;
       }
       #remote {
-        --s: clamp(12px, 3.15vh, 32px);
+        --s: clamp(12px, 2.35vh, 27px);
         display: flex;
         flex-direction: column;
         gap: var(--s);
@@ -632,6 +632,79 @@
           min-height: 44px;
         }
       }
+
+      .focusRow {
+        display: grid;
+        grid-template-columns: 1fr 1.65fr 1fr;
+        background: var(--panel);
+        align-items: center;
+        border-radius: 21px;
+        box-shadow: inset 0 1px #ffffff10;
+      }
+      .focusRow button {
+        height: clamp(48px, 7.1vh, 66px);
+        color: var(--lilac);
+        background: transparent;
+        box-shadow: none;
+      }
+      .focusRow span {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        font-weight: 600;
+        color: #e3e1ee;
+        font-size: 15px;
+        border-left: 1px solid #424351;
+        border-right: 1px solid #424351;
+      }
+      .focusRow span svg {
+        width: 21px;
+        color: var(--lilac);
+      }
+      @media (max-height: 800px) {
+        #remote {
+          --s: clamp(9px, 1.7vh, 14px);
+        }
+        .nav button,
+        .media button {
+          height: clamp(49px, 8vh, 64px);
+        }
+      }
+      @media (max-height: 660px) and (orientation: portrait) {
+        #remote {
+          --s: 9px;
+        }
+        #stage {
+          height: clamp(182px, 34vh, 224px);
+        }
+        #hint {
+          font-size: 12px;
+        }
+      }
+      @media (orientation: landscape) and (max-height: 540px) {
+        #stage {
+          grid-row: 1/6;
+        }
+        #remote {
+          gap: 6px 26px;
+          margin-top: 6px;
+        }
+        .focusRow button,
+        .media button,
+        .nav button {
+          height: clamp(42px, 12.5vh, 60px);
+        }
+        .nav button {
+          gap: 1px;
+        }
+        .nav button svg {
+          height: 21px;
+        }
+        #hint {
+          font-size: 12px;
+        }
+      }
     </style>
   </head>
   <body>
@@ -778,6 +851,19 @@
             data-i="play"
           ></button>
         </div>
+        <div class="focusRow" role="group" aria-label="Ajustar foco">
+          <button
+            data-c="focusMinus"
+            data-i="minus"
+            aria-label="Diminuir foco"
+          ></button>
+          <span data-i="focus">Foco</span>
+          <button
+            data-c="focusPlus"
+            data-i="plus"
+            aria-label="Aumentar foco"
+          ></button>
+        </div>
         <p id="warn" hidden>
           Sem resposta. Confira o Wi-Fi e o IP em Preferências.
         </p>
@@ -833,6 +919,8 @@
         menu: "M4 6h16M4 12h16M4 18h16",
         mute: "M3 9h4l5-5v16l-5-5H3ZM16 10l5 5m0-5-5 5",
         sound: "M2 9h5l5-5v16l-5-5H2ZM16 9q3 3 0 6M19 6q6 6 0 12",
+        focus:
+          "M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0",
         minus: "M5 12h14",
         plus: "M5 12h14M12 5v14",
         play: "M4 5l10 7-10 7ZM16 6v12M21 6v12",
@@ -1011,7 +1099,10 @@
       let queue = [],
         pending = false;
       const limit = (n) => Math.max(-999, Math.min(999, Math.round(n)));
+      const isFocus = (c) => c === "focusMinus" || c === "focusPlus";
+      const isSwitch = (c) => c === "arrows" || c === "pointer";
       function move(x, y) {
+        if (!mode || !token) return;
         const last = queue[queue.length - 1];
         if (last && last.xy) {
           last.xy[0] += x;
@@ -1019,14 +1110,24 @@
         } else queue.push({ xy: [x, y], t: Date.now() });
         run();
       }
-      function send(c) {
+      function send(c, repeated = false) {
+        if (isSwitch(c))
+          queue = queue.filter(
+            (a) =>
+              a.c &&
+              !isSwitch(a.c) &&
+              !a.c.startsWith("wheel ") &&
+              a.c !== "click" &&
+              !isFocus(a.c),
+          );
+        if (isFocus(c) && queue.some((a) => isFocus(a.c))) return;
         if (
           !token ||
-          queue.length >= 9 ||
+          (queue.length >= 9 && !isSwitch(c)) ||
           (c === "ping" && (pending || queue.length))
         )
           return;
-        queue.push({ c, t: Date.now() });
+        queue.push({ c, t: Date.now(), repeatFocus: repeated && isFocus(c) });
         run();
       }
       async function run() {
@@ -1035,7 +1136,8 @@
         try {
           while (queue.length) {
             const a = queue.shift();
-            if (Date.now() - a.t > 550) continue;
+            if (!isSwitch(a.c) && Date.now() - a.t > (isFocus(a.c) ? 250 : 550))
+              continue;
             const cmd = a.xy ? "move " + a.xy.map(limit).join(" ") : a.c;
             let [n] = await post("control", cmd, token);
             if (n === 401) {
@@ -1050,6 +1152,12 @@
               }
               break;
             }
+            if (n === 400 && (isFocus(cmd) || isSwitch(cmd))) {
+              $("warn").textContent =
+                "Atualize o Lume no projetor para usar o foco e a troca de ponteiro.";
+              $("warn").hidden = false;
+              continue;
+            }
             if (n === 400 && !$("keyboard").hidden) {
               tip(
                 "Atualize o receptor Lume no projetor para usar o teclado.",
@@ -1060,12 +1168,14 @@
             if (n !== 200) throw Error();
             ok = true;
             status("AC1041-X7");
-            $("warn").hidden = true;
+            if (cmd !== "ping") $("warn").hidden = true;
           }
         } catch {
           ok = false;
           queue = [];
           status("Sem conexão");
+          $("warn").textContent =
+            "Sem resposta. Confira o Wi-Fi e o IP em Preferências.";
           if (!$("keyboard").hidden) tip("Sem conexão com o projetor.", true);
           $("warn").hidden = false;
           stop();
@@ -1091,9 +1201,13 @@
         if (d && mode === 1) {
           let dist = hold ? Math.min(17, 3 + hold * 0.01) : 5;
           move(...directions[d].map((n) => n * speed * dist));
-        } else send(d || c || (mode === 1 ? "click" : "ok"));
+        } else send(d || c || (mode === 1 ? "click" : "ok"), hold > 0);
       }
-      function setMode(n) {
+      function setMode(n, notify = true) {
+        if (notify) {
+          pad.onpointercancel();
+          queue = queue.filter((a) => !a.xy && !isFocus(a.c));
+        }
         stop();
         localStorage.mode = mode = n;
         all("[data-mode]").forEach((b, i) => {
@@ -1110,7 +1224,7 @@
           "Segure uma seta para mover e toque no centro para clicar",
           "Deslize para mover · Dois dedos para rolar",
         ][n];
-        if (n === 1 && token && ok) move(1, 0);
+        if (notify && token) send(n === 0 ? "arrows" : "pointer");
       }
       all("[data-mode]").forEach(
         (b) => (b.onclick = () => setMode(+b.dataset.mode)),
@@ -1129,10 +1243,14 @@
           function again() {
             if (active !== b) return;
             key(b, Date.now() - start);
-            timer = setTimeout(again, m ? 34 : 142);
+            timer = setTimeout(
+              again,
+              m ? 34 : isFocus(b.dataset.c) ? 240 : 142,
+            );
           }
           if (
             b.dataset.dir ||
+            isFocus(b.dataset.c) ||
             ["louder", "quieter", "delete"].includes(b.dataset.c)
           )
             timer = setTimeout(again, m ? 105 : 390);
@@ -1141,7 +1259,11 @@
           b.onpointerup =
           b.onpointercancel =
             () => {
-              if (active === b) stop();
+              if (active === b) {
+                stop();
+                if (isFocus(b.dataset.c))
+                  queue = queue.filter((a) => !a.repeatFocus);
+              }
             };
         b.onclick = (e) => {
           if (e.detail === 0) key(b, 0);
@@ -1206,7 +1328,7 @@
       let hadRetry = false;
       const secret = location.hash.slice(1);
       if (secret) history.replaceState(null, "", "/");
-      setMode(mode);
+      setMode(mode, false);
       main();
       if (token) send("ping");
       else if (secret) pair(secret);
