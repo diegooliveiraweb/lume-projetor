@@ -20,7 +20,18 @@ public class Control extends Activity {
     ip = prefs.getString("ip", "");
     getWindow().setStatusBarColor(0xff242239);
     getWindow().setNavigationBarColor(0xff10111a);
-    web = new WebView(this);
+    web =
+        new WebView(this) {
+          // WebView adds its own long-press pulse to held controls. Leave text editing intact.
+          @Override
+          public boolean performHapticFeedback(int effect, int flags) {
+            if (effect == HapticFeedbackConstants.LONG_PRESS) {
+              HitTestResult hit = getHitTestResult();
+              if (hit == null || hit.getType() != HitTestResult.EDIT_TEXT_TYPE) return false;
+            }
+            return super.performHapticFeedback(effect, flags);
+          }
+        };
     web.setBackgroundColor(0xff10111a);
     setContentView(web);
     WebSettings s = web.getSettings();
@@ -54,6 +65,15 @@ public class Control extends Activity {
     web.addJavascriptInterface(
         new Object() {
           @JavascriptInterface
+          public void pulse() {
+            runOnUiThread(
+                () -> {
+                  if (web.hasWindowFocus())
+                    web.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+                });
+          }
+
+          @JavascriptInterface
           public void changeAddress() {
             runOnUiThread(() -> address());
           }
@@ -64,8 +84,18 @@ public class Control extends Activity {
           public boolean onJsConfirm(WebView v, String url, String msg, JsResult r) {
             new AlertDialog.Builder(Control.this)
                 .setMessage(msg)
-                .setNegativeButton("Cancelar", (d, i) -> r.cancel())
-                .setPositiveButton("Esquecer", (d, i) -> r.confirm())
+                .setNegativeButton(
+                    "Cancelar",
+                    (d, i) -> {
+                      dialogPulse(d, i);
+                      r.cancel();
+                    })
+                .setPositiveButton(
+                    "Esquecer",
+                    (d, i) -> {
+                      dialogPulse(d, i);
+                      r.confirm();
+                    })
                 .setOnCancelListener(d -> r.cancel())
                 .show();
             return true;
@@ -77,6 +107,12 @@ public class Control extends Activity {
 
   String base() {
     return "http://" + ip + ":8742/";
+  }
+
+  private void dialogPulse(DialogInterface dialog, int which) {
+    ((AlertDialog) dialog)
+        .getButton(which)
+        .performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
   }
 
   void address() {
@@ -91,7 +127,7 @@ public class Control extends Activity {
             .setMessage("Digite só os números e pontos mostrados no Lume do projetor, sem a porta.")
             .setView(field)
             .setPositiveButton("Salvar", null)
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton("Cancelar", this::dialogPulse)
             .create();
     dialog.setOnDismissListener(
         d -> {
@@ -102,6 +138,7 @@ public class Control extends Activity {
         .getButton(-1)
         .setOnClickListener(
             v -> {
+              v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
               String addr = field.getText().toString().trim();
               try {
                 if (!addr.matches("[0-9]{1,3}(\\.[0-9]{1,3}){3}")

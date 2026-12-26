@@ -12,9 +12,15 @@ Use o celular como controle remoto do **AC1041-X7**. Navegue pelas setas, mova o
 
 ## Atalho de Bluetooth
 
-Na tela principal, toque em **?** entre o teclado e as preferências para abrir as configurações de Bluetooth do projetor. Use as setas e **OK** para navegar pelos dispositivos. O atalho não altera os pareamentos.
+Na tela principal, toque no **símbolo do Bluetooth** entre o teclado e as preferências para abrir as configurações de Bluetooth do projetor. Use as setas e **OK** para navegar pelos dispositivos. O atalho não altera os pareamentos.
 
 O atalho e o envio automático de Enter exigem a versão **1.3.0** ou posterior no projetor e no celular. Se usa o navegador, atualize o receptor e recarregue a página.
+
+## Vibração ao tocar
+
+A partir da versão **1.3.1**, cada toque em um botão do controle dá uma vibração curta. Segure um botão para repetir o comando com uma única vibração no início. No touchpad, o clique vibra e o gesto de deslizar é silencioso.
+
+O app Android respeita as configurações de resposta tátil do celular. No navegador, a vibração depende do suporte do aparelho e do navegador.
 
 ## Foco e ponteiro
 
@@ -30,7 +36,7 @@ Os comandos de foco e a visibilidade do ponteiro dependem do firmware. Ambos for
 
 <img src="docs/teclado.png" width="285" alt="Tela de envio de texto e teclas de edição">
 
-1. Atualize o receptor **e** o aplicativo Android para a versão 1.3.0 ou posterior. No navegador, recarregue a página depois de atualizar o receptor.
+1. Atualize o receptor **e** o aplicativo Android para a versão 1.3.1 ou posterior. No navegador, recarregue a página depois de atualizar o receptor.
 2. Selecione um campo de busca ou de edição na projeção. No celular, toque no ícone de **teclado** ao lado das preferências.
 3. Use o teclado do celular para escrever ou colar até 256 caracteres por vez. Toque em **Enviar** ou use a tecla de envio do celular. O projetor recebe o texto e um Enter. Depois da confirmação, o celular volta à tela principal do controle no mesmo modo de navegação.
 4. Se não houver confirmação, confira o campo na projeção antes de tentar de novo para evitar duplicar o envio.

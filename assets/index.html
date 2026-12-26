@@ -124,14 +124,14 @@
         border: 4px solid #171824;
         border-radius: 50%;
       }
-      #help,
+      #bluetooth,
       #gear {
         width: 44px;
         height: 44px;
         border: 1px solid var(--line);
         background: transparent;
       }
-      #help {
+      #bluetooth {
         margin-right: 8px;
         color: var(--lilac);
       }
@@ -139,22 +139,22 @@
         flex-shrink: 0;
       }
       @media (max-width: 395px) {
-        header.withHelp .brand {
+        header.withBluetooth .brand {
           gap: 6px;
           font-size: 21px;
         }
-        header.withHelp #status {
+        header.withBluetooth #status {
           font-size: 11px;
           gap: 4px;
           margin-right: 7px;
         }
-        header.withHelp #help,
-        header.withHelp #typeOpen {
+        header.withBluetooth #bluetooth,
+        header.withBluetooth #typeOpen {
           margin-right: 4px;
         }
       }
       @media (max-width: 348px) {
-        header.withHelp .mark {
+        header.withBluetooth .mark {
           display: none;
         }
       }
@@ -754,10 +754,10 @@
           aria-label="Voltar ao controle"
         ></button>
         <button
-          id="help"
+          id="bluetooth"
           hidden
-          data-i="help"
-          aria-label="Ajuda: abrir Bluetooth do projetor"
+          data-i="bluetooth"
+          aria-label="Abrir Bluetooth do projetor"
           title="Bluetooth do projetor"
         ></button>
         <button id="gear" aria-label="Preferências" data-i="gear"></button>
@@ -947,7 +947,7 @@
         close: "M6 6l12 12M6 18L18 6",
         del: "M9 5h12v14H9l-7-7Z M12 9l6 6m0-6-6 6",
         enter: "M21 5v10H4m5-5-5 5 5 5",
-        help: "M8.5 8.2a3.6 3.6 0 1 1 5.7 2.9C12.6 12.2 12 12.6 12 14.2M12 18.2v.2",
+        bluetooth: "M6 6l12 12-6 4V2l6 4L6 18",
         gear: "M3 6h4m4 0h10M3 18h10m4 0h4M3 12h10m4 0h4M7 4v4M17 10v4M13 16v4",
         up: "M6 15l6-6 6 6",
         down: "M6 9l6 6 6-6",
@@ -972,6 +972,26 @@
         b.insertAdjacentHTML("afterbegin", svg(b.dataset.i)),
       );
       const native = !!window.LumeAndroid;
+      function pulse() {
+        try {
+          if (native && typeof LumeAndroid.pulse === "function")
+            LumeAndroid.pulse();
+          else if (navigator.vibrate) navigator.vibrate(16);
+        } catch {
+          // Haptics are optional. Keep the control usable without them.
+        }
+      }
+      // Repeating controls provide feedback on initial press only.
+      document.addEventListener(
+        "click",
+        (e) => {
+          const button = e.target.closest("button");
+          if (!button || button.disabled) return;
+          if (e.detail === 0 || !button.matches("[data-c],[data-dir],#ok"))
+            pulse();
+        },
+        true,
+      );
       if (native) {
         $("getApp").hidden = $("apk").hidden = true;
         all(".change").forEach((b) => {
@@ -995,10 +1015,10 @@
           $(id).hidden = s !== id;
         $("gear").hidden = s === "options" || s === "keyboard";
         $("typeOpen").hidden = s !== "remote";
-        $("help").hidden = s !== "remote";
+        $("bluetooth").hidden = s !== "remote";
         document
           .querySelector("header")
-          .classList.toggle("withHelp", s === "remote");
+          .classList.toggle("withBluetooth", s === "remote");
         $("typeClose").hidden = s !== "keyboard";
         if (s !== "keyboard") {
           $("draft").value = "";
@@ -1009,7 +1029,7 @@
         screen(token ? "remote" : "pair");
         if (!token) status("Não pareado");
       }
-      $("help").onclick = () => send("bluetooth");
+      $("bluetooth").onclick = () => send("bluetooth");
       $("done").onclick = main;
       const draft = $("draft"),
         push = $("push"),
@@ -1286,7 +1306,8 @@
       );
       all("[data-c],[data-dir],#ok").forEach((b) => {
         b.onpointerdown = (e) => {
-          if (!e.isPrimary || e.button !== 0) return;
+          if (!e.isPrimary || e.button !== 0 || b.disabled) return;
+          pulse();
           e.preventDefault();
           stop();
           b.setPointerCapture(e.pointerId);
@@ -1358,7 +1379,10 @@
         }
       };
       pad.onpointerup = (e) => {
-        if (tap && Date.now() - start < 450) send("click");
+        if (tap && Date.now() - start < 450) {
+          pulse();
+          send("click");
+        }
         tap = false;
         pts.delete(e.pointerId);
         if (!pts.size) pad.classList.remove("active");
