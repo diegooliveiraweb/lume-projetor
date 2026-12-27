@@ -196,6 +196,31 @@ public class Hub extends Service {
     throw new EOFException();
   }
 
+  private long lastPowerMenu = -2000;
+
+  private synchronized int openPowerMenu() {
+    if (now() - lastPowerMenu < 2000) return 200;
+    // An explicit component with no POWER_OFF action only opens the menu.
+    // Kystar treats a repeated POWER_OFF action as confirmation in onNewIntent.
+    Intent menu =
+        new Intent()
+            .setClassName(
+                "com.kystar.projector.settings",
+                "com.kystar.projector.settings.ui.PowerOffActivity")
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+    try {
+      controls.run("arrows");
+      startActivity(menu);
+      lastPowerMenu = now();
+      return 200;
+    } catch (ActivityNotFoundException | SecurityException e) {
+      return 404;
+    } catch (IOException e) {
+      controls.close();
+      return 503;
+    }
+  }
+
   void serve(Socket sock) {
     try (Socket s = sock) {
       if (!s.getInetAddress().isSiteLocalAddress()) return;
@@ -248,6 +273,7 @@ public class Hub extends Service {
         } else if (first[0].equals("POST") && path.equals("/control")) {
           if (auth.length() != 32
               || !Arrays.asList(prefs.getString("list", "").split(",")).contains(auth)) code = 401;
+          else if ("powerMenu".equals(body)) code = openPowerMenu();
           else if (body.startsWith("text ")
               || body.startsWith("paste ")
               || body.startsWith("submitText ")

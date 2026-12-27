@@ -10,6 +10,14 @@ Use o celular como controle remoto do **AC1041-X7**. Navegue pelas setas, mova o
   <img src="docs/touchpad.png" width="30%" alt="Touchpad com área de gestos">
 </p>
 
+## Desligar o projetor
+
+Na versão **1.4.0**, toque no **ícone vermelho de energia** no canto superior direito. O Lume abre o menu original de energia do AC1041-X7 na projeção e muda o controle para **Setas**.
+
+**Atenção à contagem regressiva.** No firmware testado, o projetor pode desligar sozinho após cerca de 13 segundos. Para cancelar, toque em **Voltar** antes de a contagem terminar. Para confirmar, selecione **Desligar** na projeção e pressione **OK**.
+
+O botão não repete ao ser segurado. O Lume não liga o projetor depois que ele desliga. Atualize os dois APKs ou, se usa o navegador, atualize o receptor e recarregue a página.
+
 ## Atalho de Bluetooth
 
 Na tela principal, toque no **símbolo do Bluetooth** entre o teclado e as preferências para abrir as configurações de Bluetooth do projetor. Use as setas e **OK** para navegar pelos dispositivos. O atalho não altera os pareamentos.
