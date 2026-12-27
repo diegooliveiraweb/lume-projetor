@@ -10,6 +10,12 @@ Use o celular como controle remoto do **AC1041-X7**. Navegue pelas setas, mova o
   <img src="docs/touchpad.png" width="30%" alt="Touchpad com área de gestos">
 </p>
 
+## OK prolongado
+
+No modo **Setas**, toque em **OK** para selecionar ou segure para abrir as opções nos aplicativos compatíveis. No Lume Home, segure **OK** sobre um favorito para mover ou remover o atalho. Soltar o botão depois do gesto não envia outro clique. No modo **Mouse**, o botão central continua sendo um clique do mouse.
+
+Atualize o receptor e o app Android para a versão **1.4.1** ou posterior. No navegador, recarregue a página depois de atualizar o receptor.
+
 ## Desligar o projetor
 
 Na versão **1.4.0**, toque no **ícone vermelho de energia** no canto superior direito. O Lume abre o menu original de energia do AC1041-X7 na projeção e muda o controle para **Setas**.
@@ -84,7 +90,7 @@ Quando o modelo aparecer com o indicador verde, toque em **Início** para voltar
 
 | Modo | Como usar |
 | --- | --- |
-| **Setas** | Toque para navegar, segure para repetir e pressione **OK** para selecionar. |
+| **Setas** | Segure as setas para repetir. Toque em **OK** para selecionar ou segure para abrir opções. |
 | **Mouse** | Toque nas setas para fazer pequenos ajustes. Segure uma direção para acelerar e toque no centro para clicar. |
 | **Touchpad** | Deslize um dedo para mover o ponteiro, toque para clicar e use dois dedos para rolar. |
 

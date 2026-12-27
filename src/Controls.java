@@ -59,11 +59,11 @@ final class Controls {
     return true;
   }
 
-  private void focus(int code) throws IOException {
-    // Key release is local. No outstanding motor command depends on a network round trip.
+  // Release locally even if the phone loses its Wi-Fi connection mid-press.
+  private void holdKey(int code, int durationMs) throws IOException {
     try {
       events(keys, 1, code, 1, 0, 0, 0);
-      SystemClock.sleep(65);
+      SystemClock.sleep(durationMs);
     } finally {
       events(keys, 1, code, 0, 0, 0, 0);
     }
@@ -188,7 +188,11 @@ final class Controls {
     if ("arrows".equals(data)) return pointer(false);
     if ("pointer".equals(data)) return pointer(true);
     if ("focusPlus".equals(data) || "focusMinus".equals(data)) {
-      focus("focusPlus".equals(data) ? 203 : 202);
+      holdKey("focusPlus".equals(data) ? 203 : 202, 65);
+      return true;
+    }
+    if ("okLong".equals(data)) {
+      holdKey(codes.get("ok"), 620);
       return true;
     }
     if (pointerHidden

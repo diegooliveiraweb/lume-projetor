@@ -1095,6 +1095,7 @@
         if (!token) status("Não pareado");
       }
       $("bluetooth").onclick = () => send("bluetooth");
+      const arrowHint = "Toque em OK para selecionar ou segure para ver opções";
       let powerHintTimer;
       $("power").onclick = () => {
         stop();
@@ -1117,8 +1118,7 @@
         clearTimeout(powerHintTimer);
         if ($("hint").classList.contains("powerHint")) {
           $("hint").classList.remove("powerHint");
-          $("hint").textContent =
-            "Use as setas para navegar e OK para selecionar";
+          $("hint").textContent = arrowHint;
         }
       }
       $("done").onclick = main;
@@ -1326,6 +1326,12 @@
               $("warn").hidden = false;
               continue;
             }
+            if (n === 400 && cmd === "okLong") {
+              $("warn").textContent =
+                "Atualize o Lume no projetor para usar o OK prolongado.";
+              $("warn").hidden = false;
+              continue;
+            }
             if (n === 400 && (isFocus(cmd) || isSwitch(cmd))) {
               $("warn").textContent =
                 "Atualize o Lume no projetor para usar o foco e a troca de ponteiro.";
@@ -1343,7 +1349,7 @@
             ok = true;
             status("AC1041-X7");
             if (cmd === "powerMenu") powerHint();
-            if (["back", "ok", "home", "settings", "bluetooth"].includes(cmd))
+            if (["back", "ok", "okLong", "home", "settings", "bluetooth"].includes(cmd))
               clearPowerHint();
             if (cmd !== "ping") $("warn").hidden = true;
           }
@@ -1360,11 +1366,12 @@
           pending = false;
         }
       }
-      let timer, active;
+      const okDelay = 430;
+      let timer, active, activePointer, pendingOK;
       function stop() {
         clearTimeout(timer);
         if (active) active.classList.remove("hit");
-        active = null;
+        active = activePointer = pendingOK = null;
       }
       const directions = {
         up: [0, -1],
@@ -1398,7 +1405,7 @@
         $("ok").innerHTML = n === 1 ? svg("mouse") : "OK";
         $("ok").setAttribute("aria-label", n === 1 ? "Clique" : "OK");
         $("hint").textContent = [
-          "Use as setas para navegar e OK para selecionar",
+          arrowHint,
           "Segure uma seta para mover e toque no centro para clicar",
           "Deslize para mover · Dois dedos para rolar",
         ][n];
@@ -1415,7 +1422,17 @@
           stop();
           b.setPointerCapture(e.pointerId);
           active = b;
+          activePointer = e.pointerId;
           b.classList.add("hit");
+          // Decide once, before sending anything that could open the focused app.
+          if (b === $("ok") && mode === 0) {
+            pendingOK = e.timeStamp;
+            timer = setTimeout(() => {
+              pendingOK = null;
+              send("okLong");
+            }, okDelay);
+            return;
+          }
           key(b, 0);
           let start = Date.now(),
             m = b.dataset.dir && mode === 1;
@@ -1437,8 +1454,10 @@
         b.onlostpointercapture =
           b.onpointerup =
           b.onpointercancel =
-            () => {
-              if (active === b) {
+            (e) => {
+              if (active === b && activePointer === e.pointerId) {
+                if (e.type === "pointerup" && pendingOK != null)
+                  send(e.timeStamp - pendingOK >= okDelay ? "okLong" : "ok");
                 stop();
                 if (isFocus(b.dataset.c))
                   queue = queue.filter((a) => !a.repeatFocus);
@@ -1502,6 +1521,7 @@
       };
       document.oncontextmenu = (e) => e.preventDefault();
       document.onvisibilitychange = () => {
+        if (document.hidden) stop();
         if (!document.hidden && !typing) send("ping");
       };
       setInterval(() => {
