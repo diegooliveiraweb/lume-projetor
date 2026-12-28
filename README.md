@@ -10,6 +10,14 @@ Use o celular como controle remoto do **AC1041-X7**. Navegue pelas setas, mova o
   <img src="docs/touchpad.png" width="30%" alt="Touchpad com área de gestos">
 </p>
 
+## Limpar RAM do projetor
+
+Com o receptor e o app Android na versão **1.5.0** ou posterior, toque em **Limpar RAM** ao lado do foco. O botão funciona nos modos Setas, Mouse e Touchpad. Se usa o navegador, recarregue a página depois de atualizar o receptor.
+
+O Lume pede ao Android do projetor que encerre os processos em segundo plano dos apps instalados pelo usuário. O aplicativo em uso, o launcher, o teclado ativo, o controle Wi-Fi e os componentes do sistema continuam funcionando. O Android pode manter serviços ativos ou reiniciar processos quando necessário.
+
+O botão mostra por alguns segundos a **memória disponível após a limpeza**. Esse valor inclui a memória que já estava livre. A ação não apaga dados, não remove os apps dos recentes e não afeta a RAM do celular.
+
 ## OK prolongado
 
 No modo **Setas**, toque em **OK** para selecionar ou segure para abrir as opções nos aplicativos compatíveis. No Lume Home, segure **OK** sobre um favorito para mover ou remover o atalho. Soltar o botão depois do gesto não envia outro clique. No modo **Mouse**, o botão central continua sendo um clique do mouse.

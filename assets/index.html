@@ -662,6 +662,29 @@
         }
       }
 
+      .tools {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) max(108px, 36%);
+        gap: 12px;
+      }
+      #ram {
+        background: #25342e;
+        color: var(--lime);
+        font-size: 13px;
+        line-height: 1.2;
+        gap: 6px;
+        border-radius: 21px;
+      }
+      #ram svg {
+        width: 21px;
+        height: 21px;
+      }
+      #ram:disabled svg {
+        display: none;
+      }
+      #ram:disabled {
+        white-space: pre-line;
+      }
       .focusRow {
         display: grid;
         grid-template-columns: 1fr 1.65fr 1fr;
@@ -690,6 +713,21 @@
       .focusRow span svg {
         width: 21px;
         color: var(--lilac);
+      }
+      @media (max-width: 365px), (orientation: landscape) and (max-width: 760px) {
+        .tools {
+          gap: 8px;
+        }
+        .focusRow span svg {
+          display: none;
+        }
+        .focusRow {
+          grid-template-columns: 1fr 1.2fr 1fr;
+        }
+        #ram {
+          font-size: 12px;
+          gap: 4px;
+        }
       }
       @media (max-height: 800px) {
         #remote {
@@ -952,18 +990,23 @@
             data-i="play"
           ></button>
         </div>
-        <div class="focusRow" role="group" aria-label="Ajustar foco">
-          <button
-            data-c="focusMinus"
-            data-i="minus"
-            aria-label="Diminuir foco"
-          ></button>
-          <span data-i="focus">Foco</span>
-          <button
-            data-c="focusPlus"
-            data-i="plus"
-            aria-label="Aumentar foco"
-          ></button>
+        <div class="tools">
+          <div class="focusRow" role="group" aria-label="Ajustar foco">
+            <button
+              data-c="focusMinus"
+              data-i="minus"
+              aria-label="Diminuir foco"
+            ></button>
+            <span data-i="focus">Foco</span>
+            <button
+              data-c="focusPlus"
+              data-i="plus"
+              aria-label="Aumentar foco"
+            ></button>
+          </div>
+          <button id="ram" data-i="ram" title="Fechar apps em segundo plano no projetor">
+            <span id="ramLabel" aria-live="polite">Limpar RAM</span>
+          </button>
         </div>
         <p id="warn" hidden>
           Sem resposta. Confira o Wi-Fi e o IP em Preferências.
@@ -1011,6 +1054,7 @@
         del: "M9 5h12v14H9l-7-7Z M12 9l6 6m0-6-6 6",
         enter: "M21 5v10H4m5-5-5 5 5 5",
         power: "M12 2v10M6.1 5.9a9 9 0 1 0 11.8 0",
+        ram: "M7 5h10q2 0 2 2v10q0 2-2 2H7q-2 0-2-2V7q0-2 2-2ZM9 9h6v6H9ZM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3M19 9h3m-3 6h3",
         bluetooth: "M6 6l12 12-6 4V2l6 4L6 18",
         gear: "M3 6h4m4 0h10M3 18h10m4 0h4M3 12h10m4 0h4M7 4v4M17 10v4M13 16v4",
         up: "M6 15l6-6 6 6",
@@ -1095,6 +1139,38 @@
         if (!token) status("Não pareado");
       }
       $("bluetooth").onclick = () => send("bluetooth");
+      $("ram").onclick = async () => {
+        const button = $("ram"), label = $("ramLabel"), paired = token;
+        if (!paired || button.disabled) return;
+        button.disabled = true;
+        label.textContent = "Limpando…";
+        $("warn").hidden = true;
+        try {
+          const [n, mb] = await post("control", "cleanRam", paired, 5000);
+          if (paired !== token) return;
+          if (n === 401) {
+            delete localStorage.lume;
+            token = "";
+            ok = false;
+            main();
+            return;
+          }
+          if (n === 400 || n === 404) {
+            $("warn").textContent = "Atualize o Lume no projetor para limpar a RAM.";
+            $("warn").hidden = false;
+            return;
+          }
+          if (n !== 200 || !/^\d+$/.test(mb)) throw Error();
+          label.textContent = mb + " MB\ndisponíveis";
+          await new Promise((resolve) => setTimeout(resolve, 4000));
+        } catch {
+          $("warn").textContent = "O projetor não confirmou a limpeza da RAM.";
+          $("warn").hidden = false;
+        } finally {
+          label.textContent = "Limpar RAM";
+          button.disabled = false;
+        }
+      };
       const arrowHint = "Toque em OK para selecionar ou segure para ver opções";
       let powerHintTimer;
       $("power").onclick = () => {

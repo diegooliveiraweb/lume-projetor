@@ -4,6 +4,9 @@ import static java.nio.charset.StandardCharsets.*;
 
 import android.app.*;
 import android.content.*;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.os.*;
 import android.util.Base64;
 import java.io.*;
@@ -196,6 +199,35 @@ public class Hub extends Service {
     throw new EOFException();
   }
 
+  private long lastCleanup = -4000;
+
+  private synchronized long cleanRam() {
+    ActivityManager am = getSystemService(ActivityManager.class);
+    if (now() - lastCleanup >= 4000) {
+      PackageManager pm = getPackageManager();
+      Set<String> keep = new HashSet<>(Arrays.asList(getPackageName(), "br.lume.home"));
+      Intent home = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME);
+      for (ResolveInfo launcher : pm.queryIntentActivities(home, 0))
+        keep.add(launcher.activityInfo.packageName);
+      String ime = android.provider.Settings.Secure.getString(
+          getContentResolver(), android.provider.Settings.Secure.DEFAULT_INPUT_METHOD);
+      if (ime != null) keep.add(ime.split("/", 2)[0]);
+
+      // Android checks process priority at the instant of the request. Never force-stop.
+      for (ApplicationInfo app : pm.getInstalledApplications(0)) {
+        if ((app.flags & (ApplicationInfo.FLAG_SYSTEM | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0
+            || keep.contains(app.packageName)) continue;
+        am.killBackgroundProcesses(app.packageName);
+      }
+      lastCleanup = now();
+      SystemClock.sleep(350);
+    }
+    // This is available memory after cleanup, not an estimate of bytes reclaimed.
+    ActivityManager.MemoryInfo info = new ActivityManager.MemoryInfo();
+    am.getMemoryInfo(info);
+    return info.availMem / (1024 * 1024);
+  }
+
   private long lastPowerMenu = -2000;
 
   private synchronized int openPowerMenu() {
@@ -274,6 +306,13 @@ public class Hub extends Service {
           if (auth.length() != 32
               || !Arrays.asList(prefs.getString("list", "").split(",")).contains(auth)) code = 401;
           else if ("powerMenu".equals(body)) code = openPowerMenu();
+          else if ("cleanRam".equals(body)) {
+            try {
+              result = Long.toString(cleanRam()).getBytes(US_ASCII);
+            } catch (RuntimeException unavailable) {
+              code = 503;
+            }
+          }
           else if (body.startsWith("text ")
               || body.startsWith("paste ")
               || body.startsWith("submitText ")
