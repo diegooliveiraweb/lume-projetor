@@ -10,6 +10,12 @@ Use o celular como controle remoto do **AC1041-X7**. Navegue pelas setas, mova o
   <img src="docs/touchpad.png" width="30%" alt="Touchpad com área de gestos">
 </p>
 
+## Arrastar no Touchpad
+
+Com o controle e o receptor **1.6.0** ou posteriores, posicione o ponteiro sobre o vídeo. Dê dois toques rápidos no mesmo lugar do Touchpad e mantenha o dedo na tela no segundo toque. Deslize para cima para passar ao próximo vídeo e levante o dedo para soltar. O gesto funciona em qualquer direção nos aplicativos que aceitam arrastar com o mouse.
+
+O Touchpad indica **Arrastando** enquanto o botão está pressionado. O primeiro toque aguarda uma fração de segundo para evitar pausar o vídeo. Um toque simples continua clicando, um dedo move o ponteiro e dois dedos rolam a página. Se o Wi-Fi cair, o projetor solta o botão automaticamente.
+
 ## Limpar RAM do projetor
 
 Com o receptor e o app Android na versão **1.5.0** ou posterior, toque em **Limpar RAM** ao lado do foco. O botão funciona nos modos Setas, Mouse e Touchpad. Se usa o navegador, recarregue a página depois de atualizar o receptor.
@@ -100,7 +106,7 @@ Quando o modelo aparecer com o indicador verde, toque em **Início** para voltar
 | --- | --- |
 | **Setas** | Segure as setas para repetir. Toque em **OK** para selecionar ou segure para abrir opções. |
 | **Mouse** | Toque nas setas para fazer pequenos ajustes. Segure uma direção para acelerar e toque no centro para clicar. |
-| **Touchpad** | Deslize um dedo para mover o ponteiro, toque para clicar e use dois dedos para rolar. |
+| **Touchpad** | Mova com um dedo, toque para clicar ou role com dois dedos. Para arrastar, dê dois toques e deslize sem levantar o dedo no segundo. |
 
 Voltar, Início, Menu, volume, mudo e reprodução ficam disponíveis nos três modos. A resposta de mídia e rolagem varia conforme o app aberto. O botão no canto superior direito permite ajustar a velocidade do ponteiro, abrir as configurações do projetor ou trocar o IP no Android.
 

@@ -327,6 +327,13 @@
       #pad.active {
         border-color: var(--lilac);
       }
+      #pad.dragging {
+        color: var(--lime);
+        border-color: var(--lime);
+      }
+      #pad.dragging svg {
+        color: inherit;
+      }
       #pad b {
         font-weight: 500;
         font-size: 14px;
@@ -1119,6 +1126,7 @@
         $("status").className = ok ? "on" : "";
       }
       function screen(s) {
+        if (s !== "remote") pad.onpointercancel();
         for (let id of ["options", "pair", "remote", "keyboard"])
           $(id).hidden = s !== id;
         $("gear").hidden = s === "options" || s === "keyboard";
@@ -1175,8 +1183,8 @@
       let powerHintTimer;
       $("power").onclick = () => {
         stop();
-        pad.onpointercancel();
         queue = [];
+        pad.onpointercancel();
         $("power").disabled = true;
         setTimeout(() => {
           $("power").disabled = false;
@@ -1335,13 +1343,13 @@
       const limit = (n) => Math.max(-999, Math.min(999, Math.round(n)));
       const isFocus = (c) => c === "focusMinus" || c === "focusPlus";
       const isSwitch = (c) => c === "arrows" || c === "pointer";
-      function move(x, y) {
+      function move(x, y, drag = false) {
         if (!mode || !token) return;
         const last = queue[queue.length - 1];
-        if (last && last.xy) {
+        if (last && last.xy && last.drag === drag) {
           last.xy[0] += x;
           last.xy[1] += y;
-        } else queue.push({ xy: [x, y], t: Date.now() });
+        } else queue.push({ xy: [x, y], drag, t: Date.now() });
         run();
       }
       function send(c, repeated = false) {
@@ -1357,7 +1365,7 @@
         if (isFocus(c) && queue.some((a) => isFocus(a.c))) return;
         if (
           !token ||
-          (queue.length >= 9 && !isSwitch(c)) ||
+          (queue.length >= 9 && !isSwitch(c) && c !== "dragEnd") ||
           (c === "ping" && (pending || queue.length))
         )
           return;
@@ -1370,9 +1378,9 @@
         try {
           while (queue.length) {
             const a = queue.shift();
-            if (!isSwitch(a.c) && Date.now() - a.t > (isFocus(a.c) ? 250 : 550))
+            if (a.c !== "dragEnd" && !isSwitch(a.c) && Date.now() - a.t > (isFocus(a.c) ? 250 : 550))
               continue;
-            const cmd = a.xy ? "move " + a.xy.map(limit).join(" ") : a.c;
+            const cmd = a.xy ? (a.drag ? "drag " : "move ") + a.xy.map(limit).join(" ") : a.c;
             let [n] = await post("control", cmd, token);
             if (n === 401) {
               delete localStorage.lume;
@@ -1385,6 +1393,13 @@
                 pair(secret);
               }
               break;
+            }
+            if ((a.drag || cmd === "dragEnd") && (n === 400 || n === 404)) {
+              pad.onpointercancel();
+              queue = queue.filter((item) => !item.drag && item.c !== "dragEnd");
+              $("warn").textContent = "Atualize o Lume no projetor para arrastar no Touchpad.";
+              $("warn").hidden = false;
+              continue;
             }
             if (cmd === "powerMenu" && (n === 400 || n === 404)) {
               $("warn").textContent =
@@ -1432,6 +1447,7 @@
         } catch {
           ok = false;
           queue = [];
+          pad.onpointercancel();
           status("Sem conexão");
           $("warn").textContent =
             "Sem resposta. Confira o Wi-Fi e o IP em Preferências.";
@@ -1544,60 +1560,113 @@
         };
       });
       const pad = $("pad"),
-        pts = new Map();
-      let tap = false,
-        start,
-        scroll = 0;
+        pts = new Map(),
+        padLabel = pad.querySelector("b");
+      let firstTap, tapTimer, keepAlive, dragging = false, scroll = 0;
+      document.addEventListener("pointerdown", (e) => {
+        if (!pad.contains(e.target) && (firstTap || pts.size))
+          pad.onpointercancel();
+      }, true);
+      function clearTap() {
+        clearTimeout(tapTimer);
+        firstTap = null;
+      }
+      function finishDrag() {
+        if (!dragging) return;
+        dragging = false;
+        clearInterval(keepAlive);
+        pad.classList.remove("dragging");
+        padLabel.textContent = "Toque para clicar";
+        send("dragEnd");
+      }
       pad.onpointerdown = (e) => {
+        if (e.button !== 0) return;
         pad.setPointerCapture(e.pointerId);
-        tap = pts.size === 0;
-        start = Date.now();
+        const x = e.clientX, y = e.clientY;
+        const second = !!firstTap && !pts.size &&
+          Math.hypot(firstTap.x - x, firstTap.y - y) <= 48;
+        if (firstTap && !second) send("click");
+        clearTap();
+        if (pts.size) {
+          finishDrag();
+          pts.forEach((p) => (p.multi = true));
+        }
         scroll = 0;
-        pts.set(e.pointerId, { x: e.clientX, y: e.clientY, total: 0 });
+        pts.set(e.pointerId, {
+          x, y, start: e.timeStamp, second, moved: false, multi: pts.size > 0,
+        });
         pad.classList.add("active");
       };
       pad.onpointermove = (e) => {
         const p = pts.get(e.pointerId);
         if (!p) return;
-        let dx = e.clientX - p.x,
+        const dx = e.clientX - p.x,
           dy = e.clientY - p.y;
+        if (!dx && !dy) return;
+        if (!p.multi && !p.moved && Math.hypot(dx, dy) < 6) return;
         p.x = e.clientX;
         p.y = e.clientY;
-        p.total += Math.hypot(dx, dy);
+        p.moved = true;
         if (pts.size > 1) {
-          tap = false;
           scroll += dy / 2;
           if (Math.abs(scroll) > 27) {
             send("wheel " + Math.sign(scroll));
             scroll = 0;
           }
-        } else if (p.total > 4) {
-          tap = false;
-          move(dx * speed, dy * speed);
+        } else if (!p.multi) {
+          if (p.second && !dragging) {
+            dragging = true;
+            pulse();
+            pad.classList.add("dragging");
+            padLabel.textContent = "Arrastando";
+            keepAlive = setInterval(() => move(0, 0, true), 450);
+          }
+          move(dx * speed, dy * speed, dragging);
         }
       };
       pad.onpointerup = (e) => {
-        if (tap && Date.now() - start < 450) {
+        const p = pts.get(e.pointerId);
+        if (!p) return;
+        if (!p.multi) pad.onpointermove(e);
+        if (dragging) finishDrag();
+        else if (!p.multi && !p.moved && e.timeStamp - p.start < 450) {
           pulse();
-          send("click");
+          if (p.second) {
+            send("click");
+            send("click");
+          } else {
+            // Wait briefly so a swipe never pauses the video with a stray click.
+            firstTap = p;
+            tapTimer = setTimeout(() => {
+              clearTap();
+              send("click");
+            }, 270);
+          }
         }
-        tap = false;
         pts.delete(e.pointerId);
         if (!pts.size) pad.classList.remove("active");
       };
+      pad.onlostpointercapture = (e) => {
+        if (pts.has(e.pointerId)) pad.onpointercancel();
+      };
       pad.onpointercancel = () => {
-        tap = false;
+        clearTap();
+        queue = queue.filter((a) => !a.drag);
+        finishDrag();
         pts.clear();
         pad.classList.remove("active");
       };
       window.onblur = () => {
         stop();
+        queue = queue.filter((a) => a.c === "dragEnd");
         pad.onpointercancel();
-        queue = [];
       };
       document.oncontextmenu = (e) => e.preventDefault();
       document.onvisibilitychange = () => {
-        if (document.hidden) stop();
+        if (document.hidden) {
+          stop();
+          pad.onpointercancel();
+        }
         if (!document.hidden && !typing) send("ping");
       };
       setInterval(() => {

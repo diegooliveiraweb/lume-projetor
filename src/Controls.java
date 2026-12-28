@@ -5,6 +5,8 @@ import android.content.ClipDescription;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.hardware.input.InputManager;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.view.PointerIcon;
 import java.io.*;
@@ -40,6 +42,41 @@ final class Controls {
   }
 
   private boolean pointerHidden;
+  private boolean dragging;
+  private final Handler handler = new Handler(Looper.getMainLooper());
+  private long dragDeadline;
+  private final Runnable releaseIfIdle =
+      () -> {
+        synchronized (Controls.this) {
+          if (!dragging || SystemClock.uptimeMillis() < dragDeadline) return;
+          try {
+            releaseDrag();
+          } catch (IOException failure) {
+            close();
+          }
+        }
+      };
+
+  private void releaseDrag() throws IOException {
+    if (!dragging) return;
+    handler.removeCallbacks(releaseIfIdle);
+    events(mouse, 1, 272, 0, 0, 0, 0);
+    dragging = false;
+  }
+
+  // Keep the button down across packets. Release locally if the controller disappears.
+  private void drag(int dx, int dy) throws IOException {
+    if (!dragging) {
+      if (dx == 0 && dy == 0) return;
+      if (pointerHidden) pointer(true);
+      dragging = true;
+      events(mouse, 1, 272, 1, 0, 0, 0);
+    }
+    handler.removeCallbacks(releaseIfIdle);
+    dragDeadline = SystemClock.uptimeMillis() + 1500;
+    handler.postAtTime(releaseIfIdle, dragDeadline);
+    if (dx != 0 || dy != 0) events(mouse, 2, 0, dx, 2, 1, dy, 0, 0, 0);
+  }
 
   private boolean pointer(boolean show) throws IOException {
     if (!show) disableRemoteMouse();
@@ -166,6 +203,7 @@ final class Controls {
       if (c > 126) unicode = true;
     }
     connect();
+    releaseDrag();
     if (unicode || forcePaste) {
       paste(clipboard, text);
     } else {
@@ -185,6 +223,13 @@ final class Controls {
   synchronized boolean run(String data) throws IOException {
     connect();
     if ("ping".equals(data)) return true;
+    if (data.matches("drag -?[0-9]{1,3} -?[0-9]{1,3}")) {
+      String[] v = data.split(" ");
+      drag(Integer.parseInt(v[1]), Integer.parseInt(v[2]));
+      return true;
+    }
+    releaseDrag();
+    if ("dragEnd".equals(data)) return true;
     if ("arrows".equals(data)) return pointer(false);
     if ("pointer".equals(data)) return pointer(true);
     if ("focusPlus".equals(data) || "focusMinus".equals(data)) {
@@ -217,6 +262,11 @@ final class Controls {
   }
 
   synchronized void close() {
+    try {
+      releaseDrag();
+    } catch (IOException ignored) {
+      dragging = false;
+    }
     try {
       if (keys != null) keys.close();
       if (mouse != null) mouse.close();
