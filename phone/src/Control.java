@@ -2,6 +2,7 @@ package br.lume.controle;
 
 import android.app.*;
 import android.content.*;
+import android.hardware.ConsumerIrManager;
 import android.os.*;
 import android.view.*;
 import android.webkit.*;
@@ -13,10 +14,15 @@ public class Control extends Activity {
   WebView web;
   volatile String ip;
   SharedPreferences prefs;
+  private ConsumerIrManager emitter;
+  private AlertDialog irDialog;
+  private long nextSignal;
+  private boolean transmitting;
 
   public void onCreate(Bundle b) {
     super.onCreate(b);
     prefs = getSharedPreferences("device", 0);
+    emitter = findEmitter();
     ip = prefs.getString("ip", "");
     getWindow().setStatusBarColor(0xff242239);
     getWindow().setNavigationBarColor(0xff10111a);
@@ -77,6 +83,19 @@ public class Control extends Activity {
           public void changeAddress() {
             runOnUiThread(() -> address());
           }
+
+          @JavascriptInterface
+          public boolean hasInfrared() {
+            return emitter != null;
+          }
+
+          // Only open a native confirmation. Web content cannot transmit a pattern.
+          @JavascriptInterface
+          public void infraredPower() {
+            runOnUiThread(() -> {
+              if (web.hasWindowFocus()) showInfrared();
+            });
+          }
         },
         "LumeAndroid");
     web.setWebChromeClient(
@@ -109,6 +128,86 @@ public class Control extends Activity {
     return "http://" + ip + ":8742/";
   }
 
+  private ConsumerIrManager findEmitter() {
+    try {
+      ConsumerIrManager ir = getSystemService(ConsumerIrManager.class);
+      if (ir == null || !ir.hasIrEmitter()) return null;
+      ConsumerIrManager.CarrierFrequencyRange[] ranges;
+      try {
+        ranges = ir.getCarrierFrequencies();
+      } catch (RuntimeException noFrequencyList) {
+        return ir;
+      }
+      if (ranges != null && ranges.length > 0) {
+        for (ConsumerIrManager.CarrierFrequencyRange range : ranges)
+          if (range.getMinFrequency() <= Nec.HZ && range.getMaxFrequency() >= Nec.HZ) return ir;
+        return null;
+      }
+      return ir; // Some Android drivers do not list their supported frequencies.
+    } catch (RuntimeException unsupported) {
+      return null;
+    }
+  }
+
+  private void showInfrared() {
+    if (emitter == null || isFinishing() || isDestroyed()
+        || (irDialog != null && irDialog.isShowing())) return;
+    if (transmitting || SystemClock.elapsedRealtime() < nextSignal) {
+      Toast.makeText(this, "Aguarde alguns segundos antes de tentar de novo.", Toast.LENGTH_SHORT)
+          .show();
+      return;
+    }
+    int saved = prefs.getInt("irProfile", 0);
+    int initial = saved >= 0 && saved < Nec.POWER.length ? saved : 0;
+    String[] labels = new String[Nec.POWER.length];
+    for (int i = 0; i < labels.length; i++) labels[i] = "Código " + (i + 1);
+    int inset = Math.round(22 * getResources().getDisplayMetrics().density);
+    LinearLayout panel = new LinearLayout(this);
+    panel.setOrientation(LinearLayout.VERTICAL);
+    panel.setPadding(inset, inset / 2, inset, 0);
+    TextView help = new TextView(this);
+    help.setTextSize(16);
+    help.setText("Aponte o celular para o projetor em espera. Se ele já estiver ligado, o sinal"
+        + " pode abrir o menu de desligamento.\n\nSe não ligar, tente outro código.");
+    panel.addView(help);
+    Spinner codes = new Spinner(this, Spinner.MODE_DROPDOWN);
+    codes.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, labels));
+    codes.setSelection(initial);
+    codes.setMinimumHeight(inset * 2);
+    panel.addView(codes);
+    irDialog = new AlertDialog.Builder(this)
+        .setTitle("Ligar por infravermelho")
+        .setView(panel)
+        .setNegativeButton("Cancelar", this::dialogPulse)
+        .setPositiveButton("Ligar", (d, i) -> {
+          dialogPulse(d, i);
+          transmitPower(codes.getSelectedItemPosition());
+        })
+        .create();
+    irDialog.show();
+  }
+
+  private void transmitPower(int profile) {
+    if (transmitting || SystemClock.elapsedRealtime() < nextSignal
+        || profile < 0 || profile >= Nec.POWER.length) return;
+    transmitting = true;
+    nextSignal = SystemClock.elapsedRealtime() + 6000;
+    new Thread(() -> {
+      try {
+        emitter.transmit(Nec.HZ, Nec.pattern(Nec.POWER[profile]));
+        prefs.edit().putInt("irProfile", profile).apply();
+        runOnUiThread(() -> signalResult("Sinal enviado. Aguarde o projetor iniciar."));
+      } catch (RuntimeException error) {
+        runOnUiThread(() -> signalResult("O celular não conseguiu enviar o sinal infravermelho."));
+      }
+    }, "Lume-IR").start();
+  }
+
+  private void signalResult(String message) {
+    transmitting = false;
+    if (!isFinishing() && !isDestroyed()) Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+  }
+
   private void dialogPulse(DialogInterface dialog, int which) {
     ((AlertDialog) dialog)
         .getButton(which)
@@ -127,6 +226,7 @@ public class Control extends Activity {
             .setMessage("Digite só os números e pontos mostrados no Lume do projetor, sem a porta.")
             .setView(field)
             .setPositiveButton("Salvar", null)
+            .setNeutralButton(emitter != null && ip.isEmpty() ? "Ligar por IR" : null, null)
             .setNegativeButton("Cancelar", this::dialogPulse)
             .create();
     dialog.setOnDismissListener(
@@ -134,6 +234,12 @@ public class Control extends Activity {
           if (ip.isEmpty()) finish();
         });
     dialog.show();
+    if (emitter != null && ip.isEmpty()) {
+      dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
+        v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+        showInfrared();
+      });
+    }
     dialog
         .getButton(-1)
         .setOnClickListener(
@@ -172,6 +278,7 @@ public class Control extends Activity {
   }
 
   public void onDestroy() {
+    if (irDialog != null) irDialog.dismiss();
     web.destroy();
     super.onDestroy();
   }

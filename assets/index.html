@@ -793,6 +793,15 @@
       #power:disabled {
         opacity: 0.6;
       }
+      #power.infrared, #irPair {
+        background: #25342e;
+        color: var(--lime);
+        border-color: #49633e;
+      }
+      #irPair svg, #irSettings svg {
+        width: 21px;
+        height: 21px;
+      }
       header.withBluetooth {
         display: grid;
         grid-template-columns: minmax(0, 1fr) repeat(4, auto);
@@ -923,6 +932,9 @@
           required
         />
         <button class="primary wide">Conectar</button>
+        <button type="button" class="wide" id="irPair" data-i="power" hidden>
+          Ligar por infravermelho
+        </button>
         <p id="err" role="alert"></p>
         <button type="button" class="wide change" hidden>
           Alterar IP do projetor
@@ -1035,6 +1047,9 @@
         <button class="wide" id="settings" data-c="settings" data-i="gear">
           Configurações do projetor
         </button>
+        <button class="wide" id="irSettings" data-i="power" hidden>
+          Ligar por infravermelho
+        </button>
         <button class="wide change" hidden>Alterar IP do projetor</button>
         <button class="wide" id="forget">Esquecer pareamento</button>
         <button class="wide primary" id="done">Voltar</button>
@@ -1087,6 +1102,12 @@
         b.insertAdjacentHTML("afterbegin", svg(b.dataset.i)),
       );
       const native = !!window.LumeAndroid;
+      const infrared = native && typeof LumeAndroid.hasInfrared === "function"
+        && LumeAndroid.hasInfrared();
+      if (infrared) {
+        $("irPair").hidden = $("irSettings").hidden = false;
+        $("irPair").onclick = $("irSettings").onclick = () => LumeAndroid.infraredPower();
+      }
       function pulse() {
         try {
           if (native && typeof LumeAndroid.pulse === "function")
@@ -1124,6 +1145,15 @@
       function status(s) {
         $("status").textContent = s;
         $("status").className = ok ? "on" : "";
+        const wake = infrared && !ok && s !== "Conectando";
+        if (infrared) $("power").disabled = s === "Conectando" || Date.now() < powerReady;
+        $("power").classList.toggle("infrared", wake);
+        $("power").title = wake ? "Ligar por infravermelho" : "Abrir menu de desligamento";
+        $("power").setAttribute("aria-label", wake ? "Ligar por infravermelho" : "Desligar projetor");
+        if (ok && $("warn").dataset.offline) {
+          $("warn").hidden = true;
+          delete $("warn").dataset.offline;
+        }
       }
       function screen(s) {
         if (s !== "remote") pad.onpointercancel();
@@ -1180,12 +1210,24 @@
         }
       };
       const arrowHint = "Toque em OK para selecionar ou segure para ver opções";
-      let powerHintTimer;
+      let powerHintTimer, powerReady = 0, pressedAsIR = null;
+      $("power").onpointerdown = () => {
+        pressedAsIR = $("power").classList.contains("infrared");
+      };
       $("power").onclick = () => {
+        // Ignore a press if connectivity changed its meaning before release.
+        const wasIR = pressedAsIR;
+        pressedAsIR = null;
+        if (wasIR !== null && wasIR !== (infrared && !ok)) return;
         stop();
         queue = [];
         pad.onpointercancel();
+        if (infrared && !ok) {
+          LumeAndroid.infraredPower();
+          return;
+        }
         $("power").disabled = true;
+        powerReady = Date.now() + 2000;
         setTimeout(() => {
           $("power").disabled = false;
         }, 2000);
@@ -1449,8 +1491,10 @@
           queue = [];
           pad.onpointercancel();
           status("Sem conexão");
-          $("warn").textContent =
-            "Sem resposta. Confira o Wi-Fi e o IP em Preferências.";
+          $("warn").dataset.offline = "1";
+          $("warn").textContent = infrared
+            ? "Projetor sem resposta. Use o botão verde para ligar por infravermelho."
+            : "Sem resposta. Confira o Wi-Fi e o IP em Preferências.";
           if (!$("keyboard").hidden) tip("Sem conexão com o projetor.", true);
           $("warn").hidden = false;
           stop();
@@ -1676,6 +1720,7 @@
       const secret = location.hash.slice(1);
       if (secret) history.replaceState(null, "", "/");
       setMode(mode, false);
+      if (token) status("Conectando");
       main();
       if (token) send("ping");
       else if (secret) pair(secret);

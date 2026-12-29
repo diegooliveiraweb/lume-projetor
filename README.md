@@ -1,6 +1,6 @@
-# Lume • Controle Wi-Fi para projetor
+# Lume • Controle Wi-Fi e infravermelho para projetor
 
-Use o celular como controle remoto do **AC1041-X7**. Navegue pelas setas, mova o ponteiro com as teclas direcionais ou deslize o dedo como em um touchpad. O celular e o projetor se comunicam pela rede local, sem infravermelho, conta ou computador ligado.
+Use o celular como controle remoto do **AC1041-X7**. Em celulares Android com emissor infravermelho compatível, você também pode ligar o projetor em espera. As setas, o mouse, o touchpad e os demais controles funcionam por Wi-Fi, inclusive em celulares sem infravermelho.
 
 [**Baixar o receptor para o projetor**](https://github.com/diegooliveiraweb/lume-projetor/releases/latest/download/Lume-Projetor-AC1041-X7.apk) · [**Baixar o app para Android**](https://github.com/diegooliveiraweb/lume-projetor/releases/latest/download/Lume-Android.apk) · [Versões e verificações SHA-256](https://github.com/diegooliveiraweb/lume-projetor/releases)
 
@@ -9,6 +9,18 @@ Use o celular como controle remoto do **AC1041-X7**. Navegue pelas setas, mova o
   <img src="docs/mouse.png" width="30%" alt="Modo Mouse com botão de clique">
   <img src="docs/touchpad.png" width="30%" alt="Touchpad com área de gestos">
 </p>
+
+## Ligar por infravermelho
+
+O **Lume Android 1.7.0** usa o emissor integrado de celulares Android 8 ou posteriores que oferecem a API [ConsumerIrManager](https://developer.android.com/reference/android/hardware/ConsumerIrManager) a 38 kHz. O projetor precisa estar na tomada e em espera. Para ligar por infravermelho, você pode usar o app sem Wi-Fi, sem IP e sem pareamento.
+
+1. Na primeira abertura, toque em **Ligar por IR** na janela do IP. Se já informou o IP, procure **Ligar por infravermelho** no pareamento ou nas preferências. Em um celular pareado, o botão de energia fica **verde** quando o receptor deixa de responder.
+2. Aponte o emissor para o sensor do projetor, escolha **Código 1** e toque em **Ligar**. Se ele não responder, aguarde e tente os outros códigos, um por vez. O app memoriza o último código enviado.
+3. Assim que o receptor responder pelo Wi-Fi, o botão volta a ficar **vermelho** e abre o menu de desligamento. Falta de conexão também pode indicar um problema de rede. Confira se o projetor está em espera antes de enviar o sinal.
+
+A função aparece apenas no APK para celulares compatíveis. O navegador e os celulares sem emissor continuam usando Wi-Fi. O sinal de energia é o mesmo do controle físico e pode abrir o menu de desligamento se o projetor já estiver ligado.
+
+Os quatro códigos vêm das entradas `KEY_POWER` de `/atv/etc/key.xml` no AC1041-X7 com firmware KSD.FJ350.ZX.PT.240509. O teste em `tests/NecTest.java` confere a sequência de pulsos e a ordem dos bits. A transmissão com um celular equipado com emissor e a resposta do projetor em espera ainda precisam de validação física.
 
 ## Arrastar no Touchpad
 
@@ -36,7 +48,7 @@ Na versão **1.4.0**, toque no **ícone vermelho de energia** no canto superior 
 
 **Atenção à contagem regressiva.** No firmware testado, o projetor pode desligar sozinho após cerca de 13 segundos. Para cancelar, toque em **Voltar** antes de a contagem terminar. Para confirmar, selecione **Desligar** na projeção e pressione **OK**.
 
-O botão não repete ao ser segurado. O Lume não liga o projetor depois que ele desliga. Atualize os dois APKs ou, se usa o navegador, atualize o receptor e recarregue a página.
+O botão não repete ao ser segurado. Para voltar a ligar, use o controle físico ou o recurso de infravermelho em um celular compatível.
 
 ## Atalho de Bluetooth
 
@@ -82,7 +94,7 @@ Para experimentar sem fazer uma busca, abra **Lume → Testar teclado** no proje
 | Celular | Android 8 ou posterior com WebView atualizado para usar o APK. Também é possível usar um navegador com JavaScript, sem instalar o APK no celular. |
 | Rede | Os dois aparelhos devem conseguir se comunicar pela rede local. O projetor precisa estar ligado e ter um endereço IPv4 privado. |
 
-A versão inicial foi testada em um AC1041-X7 com firmware KSD.FJ350.ZX.PT.240509. Outros firmwares podem restringir o acesso aos dispositivos de entrada. O receptor não é universal e não liga o projetor quando ele está desligado.
+A versão inicial foi testada em um AC1041-X7 com firmware KSD.FJ350.ZX.PT.240509. Outros firmwares podem restringir o acesso aos dispositivos de entrada. A comunicação por Wi-Fi exige o projetor ligado.
 
 ## Instalar e parear
 
