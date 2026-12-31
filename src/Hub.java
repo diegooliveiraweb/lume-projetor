@@ -25,6 +25,7 @@ public class Hub extends Service {
   static long expiry, locked;
   static int failures;
   final Controls controls = new Controls(this);
+  final PictureBoost picture = new PictureBoost();
   volatile boolean running = true;
   volatile ServerSocket server;
   final ThreadPoolExecutor pool =
@@ -324,7 +325,12 @@ public class Hub extends Service {
           if (result.length == 0) code = 403;
         } else if (first[0].equals("POST") && path.equals("/control")) {
           if (!authorized(auth)) code = 401;
-          else if (body.matches("apkCheck [0-9]{1,9}")) {
+          else if ("ping".equals(body)) result = picture.status().getBytes(US_ASCII);
+          else if ("lightStatus".equals(body) || "lightOn".equals(body) || "lightOff".equals(body)) {
+            String state = picture.command(this, body);
+            if ("unavailable".equals(state)) code = 503;
+            result = state.getBytes(US_ASCII);
+          } else if (body.matches("apkCheck [0-9]{1,9}")) {
             code = ApkInstall.check(this, Integer.parseInt(body.substring(9)));
             if (code == 200) result = "ready".getBytes(US_ASCII);
           } else if (body.startsWith("apkStatus ")) {

@@ -890,6 +890,51 @@
       }
       #installNote:not([hidden]) + #hint:not(.powerHint) { display: none; }
       #transferInfo.error, #installNote.error { color: #ffc492; }
+      #light {
+        width: 100%;
+        min-height: clamp(44px, 6.6vh, 58px);
+        border-radius: 19px;
+        padding: 6px 16px;
+        gap: 12px;
+        background: #212332;
+        font-size: 15px;
+        text-align: left;
+      }
+      #light svg { color: #ffda89; width: 23px; height: 23px; flex-shrink: 0; }
+      #lightState { display: block; font-size: 12px; font-weight: 400; color: #cac8dc; }
+      #lightState:empty { display: none; }
+      #light i {
+        flex: 0 0 44px;
+        margin-left: auto;
+        border-radius: 20px;
+        padding: 3px;
+        background: #56586d;
+      }
+      #light i::before {
+        content: "";
+        display: block;
+        width: 19px;
+        height: 19px;
+        background: #fff;
+        border-radius: 50%;
+        transition: transform .16s ease;
+      }
+      #light[aria-checked="true"] { background: #383127; color: #ffe0a3; }
+      #light[aria-checked="true"] i { background: #ffda89; }
+      #light[aria-checked="true"] i::before { transform: translateX(19px); background: #392e20; }
+      #light:disabled { opacity: .75; }
+      @media (orientation: portrait) {
+        #remote { --s: clamp(8px, calc(4vh - 17px), 19px); }
+        #stage { height: clamp(166px, min(calc(56vh - 164px), 78vw), 346px); }
+      }
+      @media (orientation: landscape) and (max-height: 540px) {
+        #stage { grid-row: 1/7; }
+        #light { min-height: 40px; font-size: 14px; }
+      }
+      @media (orientation: landscape) and (max-height: 350px) {
+        #hint:not(.powerHint) { display: none; }
+        #remote { gap: 5px 18px; }
+      }
     </style>
   </head>
   <body>
@@ -1081,6 +1126,11 @@
             <span id="ramLabel" aria-live="polite">Limpar RAM</span>
           </button>
         </div>
+        <button id="light" role="switch" aria-checked="false" disabled
+          aria-label="Imagem mais clara" aria-describedby="lightState" data-i="sun">
+          <span>Imagem mais clara<small id="lightState" role="status"></small></span>
+          <i aria-hidden="true"></i>
+        </button>
         <p id="warn" hidden>
           Sem resposta. Confira o Wi-Fi e o IP em Preferências.
         </p>
@@ -1135,6 +1185,7 @@
       const $ = (id) => document.getElementById(id),
         all = (q) => [...document.querySelectorAll(q)];
       const icons = {
+        sun: "M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5",
         upload: "M12 15V3m-5 5 5-5 5 5M4 13v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5",
         arrows:
           "M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3",
@@ -1213,6 +1264,10 @@
         speed = Number(localStorage.speed || 1.2),
         ok = false;
       function status(s) {
+        if (!ok) {
+          $("light").disabled = true;
+          $("lightState").textContent = s;
+        }
         $("status").textContent = s;
         $("status").className = ok ? "on" : "";
         const wake = infrared && !ok && s !== "Conectando";
@@ -1253,6 +1308,43 @@
         if (!token) status("Não pareado");
       }
       $("bluetooth").onclick = () => send("bluetooth");
+      let changingLight = false, lightRevision = 0;
+      function showLight(state) {
+        const enabled = state === "on" || state === "restore";
+        $("light").setAttribute("aria-checked", String(enabled));
+        $("light").disabled = !ok || (!enabled && state !== "off");
+        $("lightState").textContent =
+          state === "restore" ? "Ajuste parcial · Toque para restaurar" :
+          state === "maximum" ? "Brilho já no máximo" :
+          state === "unavailable" ? "Indisponível nesta entrada" :
+          state === "error" ? "Sem confirmação · Verificando…" :
+          state === "on" || state === "off" ? "" : "Atualize o Lume no projetor";
+      }
+      async function changeLight(check = false) {
+        const paired = token, button = $("light");
+        if (!paired || changingLight || (!check && button.disabled)) return;
+        const enable = button.getAttribute("aria-checked") !== "true";
+        changingLight = button.disabled = true;
+        lightRevision++;
+        $("lightState").textContent = check ? "Verificando…" : enable ? "Clareando…" : "Restaurando…";
+        try {
+          const [code, state] = await post("control", check ? "lightStatus" : enable ? "lightOn" : "lightOff", paired, 8500);
+          if (paired !== token) return;
+          if (code === 401) {
+            delete localStorage.lume;
+            token = "";
+            ok = false;
+            return main();
+          }
+          showLight(code === 400 || code === 404 ? "" : code === 200 || code === 503 ? state : "error");
+        } catch {
+          if (token === paired) showLight("error");
+        } finally {
+          changingLight = false;
+          lightRevision++;
+        }
+      }
+      $("light").onclick = () => changeLight();
       $("ram").onclick = async () => {
         const button = $("ram"), label = $("ramLabel"), paired = token;
         if (!paired || button.disabled) return;
@@ -1583,7 +1675,7 @@
           ok = true;
           status("AC1041-X7");
           setMode(mode);
-          send("ping");
+          changeLight(true);
         } catch {
           $("err").textContent =
             "Sem resposta. Confira o Wi-Fi e o endereço do projetor.";
@@ -1639,7 +1731,8 @@
             if (a.c !== "dragEnd" && !isSwitch(a.c) && Date.now() - a.t > (isFocus(a.c) ? 250 : 550))
               continue;
             const cmd = a.xy ? (a.drag ? "drag " : "move ") + a.xy.map(limit).join(" ") : a.c;
-            let [n] = await post("control", cmd, token);
+            const revision = lightRevision;
+            let [n, reply] = await post("control", cmd, token);
             if (n === 401) {
               delete localStorage.lume;
               token = "";
@@ -1697,6 +1790,10 @@
             if (n !== 200) throw Error();
             ok = true;
             status("AC1041-X7");
+            if (cmd === "ping" && !changingLight && revision === lightRevision) {
+              if (reply === "checking") changeLight(true);
+              else showLight(reply);
+            }
             if (cmd === "powerMenu") powerHint();
             if (["back", "ok", "okLong", "home", "settings", "bluetooth"].includes(cmd))
               clearPowerHint();

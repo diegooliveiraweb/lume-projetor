@@ -10,6 +10,14 @@ Use o celular como controle remoto do **AC1041-X7**. Em celulares Android com em
   <img src="docs/touchpad.png" width="30%" alt="Touchpad com área de gestos">
 </p>
 
+## Imagem mais clara
+
+Atualize **o receptor e o controle para a versão 1.9.0**. Se usa o navegador, atualize o receptor e recarregue a página. Abra um vídeo e toque em **Imagem mais clara**, abaixo dos botões de foco e RAM. Aguarde alguns segundos até o seletor ficar amarelo. Para comparar, toque de novo na mesma cena.
+
+O Lume usa o processamento de imagem do AC1041-X7 com firmware `KSD.FJ350.ZX.PT.240509`. Ele aumenta o brilho em até 10 pontos e reduz o contraste em até 5 pontos. No aparelho testado, brilho e contraste passaram de 55 e 55 para 65 e 50. Isso pode tornar cenas escuras mais visíveis, com pretos menos profundos. O resultado varia por fonte e conteúdo. A potência do LED e os lúmens físicos permanecem iguais.
+
+O receptor guarda os valores originais por entrada e modo de imagem. Desative na mesma entrada e no mesmo modo para restaurá-los. Se mudar um valor manualmente, o Lume preserva essa mudança. Desative antes de limpar os dados ou remover o receptor. O celular só confirma a mudança após a leitura do projetor. Outros controles pareados recebem o estado na próxima sincronização.
+
 ## Instalar um APK do celular no projetor
 
 Atualize **o receptor do projetor e o app do celular para a versão 1.8.0 ou posterior** pelos links acima. Quem já tem o kit pode atualizar os dois APKs por cima das versões anteriores e abrir o Lume no projetor. Se usa o navegador, basta atualizar o receptor e recarregar a página.
