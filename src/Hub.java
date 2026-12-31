@@ -129,6 +129,7 @@ public class Hub extends Service {
             .build());
     new Thread(
             () -> {
+              ApkInstall.cleanup(this);
               while (running) {
                 try {
                   if (page == null) {
@@ -253,6 +254,11 @@ public class Hub extends Service {
     }
   }
 
+  boolean authorized(String auth) {
+    return auth.length() == 32
+        && Arrays.asList(prefs.getString("list", "").split(",")).contains(auth);
+  }
+
   void serve(Socket sock) {
     try (Socket s = sock) {
       if (!s.getInetAddress().isSiteLocalAddress()) return;
@@ -263,7 +269,7 @@ public class Hub extends Service {
       while (running && address.equals(s.getLocalAddress().getHostAddress() + ":" + PORT)) {
         String[] first = line(in).split(" ");
         if (first.length != 3) return;
-        int length = 0;
+        int length = -1;
         String auth = "", host = "", origin = "";
         boolean close = false;
         for (int n = 0; ; n++) {
@@ -273,17 +279,31 @@ public class Hub extends Service {
           int j = h.indexOf(':');
           if (j < 1) return;
           String key = h.substring(0, j).toLowerCase(Locale.ROOT), v = h.substring(j + 1).trim();
-          if (key.equals("content-length")) length = Integer.parseInt(v);
+          if (key.equals("content-length")) {
+            if (length != -1 || !v.matches("[0-9]{1,9}")) return;
+            length = Integer.parseInt(v);
+          }
           if (key.equals("transfer-encoding")) return;
           if (key.equals("x-lume")) auth = v;
           if (key.equals("host")) host = v;
           if (key.equals("origin")) origin = v;
           if (key.equals("connection") && v.equalsIgnoreCase("close")) close = true;
         }
-        if (length < 0
-            || length > 1024
-            || !host.equals(address)
-            || (!origin.isEmpty() && !origin.equals("http://" + host))) return;
+        if (!host.equals(address) || (!origin.isEmpty() && !origin.equals("http://" + host)))
+          return;
+        if (first[0].equals("POST") && first[1].equals("/apk")) {
+          // Authenticate before reading the body. Never buffer an APK on the Java heap.
+          ApkInstall.Reply reply;
+          if (!authorized(auth)) reply = new ApkInstall.Reply(401, "");
+          else {
+            s.setSoTimeout(30000);
+            reply = ApkInstall.receive(this, auth, length, in);
+          }
+          respond(out, reply.code, "text/plain", reply.text.getBytes(US_ASCII), true);
+          return;
+        }
+        if (length < 0) length = 0;
+        if (length > 1024) return;
         byte[] b = new byte[length];
         new DataInputStream(in).readFully(b);
         String body = new String(b, UTF_8);
@@ -303,17 +323,20 @@ public class Hub extends Service {
           result = pair(prefs, body).getBytes(US_ASCII);
           if (result.length == 0) code = 403;
         } else if (first[0].equals("POST") && path.equals("/control")) {
-          if (auth.length() != 32
-              || !Arrays.asList(prefs.getString("list", "").split(",")).contains(auth)) code = 401;
-          else if ("powerMenu".equals(body)) code = openPowerMenu();
+          if (!authorized(auth)) code = 401;
+          else if (body.matches("apkCheck [0-9]{1,9}")) {
+            code = ApkInstall.check(this, Integer.parseInt(body.substring(9)));
+            if (code == 200) result = "ready".getBytes(US_ASCII);
+          } else if (body.startsWith("apkStatus ")) {
+            result = ApkInstall.status(body.substring(10)).getBytes(US_ASCII);
+          } else if ("powerMenu".equals(body)) code = openPowerMenu();
           else if ("cleanRam".equals(body)) {
             try {
               result = Long.toString(cleanRam()).getBytes(US_ASCII);
             } catch (RuntimeException unavailable) {
               code = 503;
             }
-          }
-          else if (body.startsWith("text ")
+          } else if (body.startsWith("text ")
               || body.startsWith("paste ")
               || body.startsWith("submitText ")
               || body.startsWith("submitPaste ")) {
@@ -351,28 +374,33 @@ public class Hub extends Service {
               code = 503;
             }
         } else code = 404;
-        out.write(
-            ("HTTP/1.1 "
-                    + code
-                    + (code == 200 ? " OK" : " Error")
-                    + "\r\nContent-Type: "
-                    + type
-                    + "\r\nConnection: "
-                    + (close ? "close" : "keep-alive")
-                    + "\r\n"
-                    + "Cache-Control: no-store\r\n"
-                    + "Referrer-Policy: no-referrer\r\n"
-                    + "Content-Security-Policy: default-src 'self'; script-src 'unsafe-inline';"
-                    + " style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'\r\n"
-                    + "Content-Length: "
-                    + result.length
-                    + "\r\n\r\n")
-                .getBytes(US_ASCII));
-        out.write(result);
-        out.flush();
+        respond(out, code, type, result, close);
         if (close) return;
       }
     } catch (Exception ignored) {
     }
+  }
+
+  private static void respond(OutputStream out, int code, String type, byte[] result, boolean close)
+      throws IOException {
+    out.write(
+        ("HTTP/1.1 "
+                + code
+                + (code == 200 ? " OK" : " Error")
+                + "\r\nContent-Type: "
+                + type
+                + "\r\nConnection: "
+                + (close ? "close" : "keep-alive")
+                + "\r\n"
+                + "Cache-Control: no-store\r\n"
+                + "Referrer-Policy: no-referrer\r\n"
+                + "Content-Security-Policy: default-src 'self'; script-src 'unsafe-inline';"
+                + " style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'\r\n"
+                + "Content-Length: "
+                + result.length
+                + "\r\n\r\n")
+            .getBytes(US_ASCII));
+    out.write(result);
+    out.flush();
   }
 }

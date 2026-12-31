@@ -3,6 +3,7 @@ package br.lume.controle;
 import android.app.*;
 import android.content.*;
 import android.hardware.ConsumerIrManager;
+import android.net.Uri;
 import android.os.*;
 import android.view.*;
 import android.webkit.*;
@@ -18,6 +19,8 @@ public class Control extends Activity {
   private AlertDialog irDialog;
   private long nextSignal;
   private boolean transmitting;
+  private static final int PICK_APK = 101;
+  private ValueCallback<Uri[]> picker;
 
   public void onCreate(Bundle b) {
     super.onCreate(b);
@@ -61,7 +64,9 @@ public class Control extends Activity {
               if (url.equals(base + "logo.png"))
                 return new WebResourceResponse("image/png", null, getAssets().open("logo.png"));
               if (r.getMethod().equals("POST")
-                  && (url.equals(base + "pair") || url.equals(base + "control"))) return null;
+                  && (url.equals(base + "pair")
+                      || url.equals(base + "control")
+                      || url.equals(base + "apk"))) return null;
             } catch (IOException ignored) {
             }
             return new WebResourceResponse(
@@ -92,14 +97,35 @@ public class Control extends Activity {
           // Only open a native confirmation. Web content cannot transmit a pattern.
           @JavascriptInterface
           public void infraredPower() {
-            runOnUiThread(() -> {
-              if (web.hasWindowFocus()) showInfrared();
-            });
+            runOnUiThread(
+                () -> {
+                  if (web.hasWindowFocus()) showInfrared();
+                });
           }
         },
         "LumeAndroid");
     web.setWebChromeClient(
         new WebChromeClient() {
+          @Override
+          public boolean onShowFileChooser(
+              WebView v, ValueCallback<Uri[]> callback, FileChooserParams params) {
+            if (picker != null || !base().equals(v.getUrl())) return false;
+            Intent choose =
+                new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                    .addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("*/*");
+            picker = callback;
+            try {
+              startActivityForResult(choose, PICK_APK);
+            } catch (ActivityNotFoundException | SecurityException e) {
+              picker = null;
+              callback.onReceiveValue(null);
+              Toast.makeText(Control.this, "Não foi possível abrir os arquivos.", Toast.LENGTH_LONG)
+                  .show();
+            }
+            return true;
+          }
+
           public boolean onJsConfirm(WebView v, String url, String msg, JsResult r) {
             new AlertDialog.Builder(Control.this)
                 .setMessage(msg)
@@ -259,9 +285,23 @@ public class Control extends Activity {
             });
   }
 
+  @Override
+  protected void onActivityResult(int request, int result, Intent data) {
+    super.onActivityResult(request, result, data);
+    if (request != PICK_APK || picker == null) return;
+    Uri uri = result == RESULT_OK && data != null ? data.getData() : null;
+    ValueCallback<Uri[]> callback = picker;
+    picker = null;
+    callback.onReceiveValue(
+        uri != null && "content".equals(uri.getScheme()) && base().equals(web.getUrl())
+            ? new Uri[] {uri}
+            : null);
+  }
+
   public void onBackPressed() {
     web.evaluateJavascript(
-        "if(!document.getElementById('options').hidden||!document.getElementById('keyboard').hidden){main();true}else{false}",
+        "if(!document.getElementById('transfer').hidden){leaveTransfer();true}else"
+            + " if(!document.getElementById('options').hidden||!document.getElementById('keyboard').hidden){main();true}else{false}",
         v -> {
           if (!"true".equals(v)) finish();
         });
@@ -278,6 +318,7 @@ public class Control extends Activity {
   }
 
   public void onDestroy() {
+    if (picker != null) picker.onReceiveValue(null);
     if (irDialog != null) irDialog.dismiss();
     web.destroy();
     super.onDestroy();

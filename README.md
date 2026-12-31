@@ -10,6 +10,20 @@ Use o celular como controle remoto do **AC1041-X7**. Em celulares Android com em
   <img src="docs/touchpad.png" width="30%" alt="Touchpad com área de gestos">
 </p>
 
+## Instalar um APK do celular no projetor
+
+Atualize **o receptor do projetor e o app do celular para a versão 1.8.0 ou posterior** pelos links acima. Quem já tem o kit pode atualizar os dois APKs por cima das versões anteriores e abrir o Lume no projetor. Se usa o navegador, basta atualizar o receptor e recarregar a página.
+
+1. Conecte os aparelhos à mesma rede privada e pareie o controle. Toque em **APK** no topo ou em **Preferências → Instalar APK no projetor**.
+2. Toque em **Escolher APK**. Se o arquivo não aparecer em Recentes, procure em **Downloads**. Confira o IP, o nome e o tamanho antes de tocar em **Enviar ao projetor**.
+3. Mantenha o Lume aberto até o fim do envio. O controle volta ao modo **Setas**. Confira o nome do app na projeção, pressione **↓** e **→** até destacar **Instalar** e toque em **OK**. Se preferir, selecione **Cancelar**. O celular mostra o resultado.
+
+<img src="docs/apk.png" width="280" alt="Seleção de um APK de exemplo no Lume">
+
+Envie um único arquivo `.apk` assinado e independente, de até **512 MB**, compatível com Android 9 e ARM de 32 bits (armeabi-v7a ou universal). Pacotes divididos, XAPK, APKS e AAB não são aceitos. O projetor precisa de espaço para receber e instalar o app. O Lume reserva uma margem de 64 MB antes do envio.
+
+O receptor usa o instalador do Android. Se o sistema solicitar permissão para instalar apps dessa fonte, confira se a origem é **Lume • Controle Wi-Fi**. Envie apenas APKs confiáveis. O arquivo passa diretamente pela rede local, via HTTP sem criptografia. Qualquer controle pareado pode solicitar uma instalação e navegar na tela de confirmação.
+
 ## Ligar por infravermelho
 
 O **Lume Android 1.7.0** usa o emissor integrado de celulares Android 8 ou posteriores que oferecem a API [ConsumerIrManager](https://developer.android.com/reference/android/hardware/ConsumerIrManager) a 38 kHz. O projetor precisa estar na tomada e em espera. Para ligar por infravermelho, você pode usar o app sem Wi-Fi, sem IP e sem pareamento.
@@ -52,7 +66,7 @@ O botão não repete ao ser segurado. Para voltar a ligar, use o controle físic
 
 ## Atalho de Bluetooth
 
-Na tela principal, toque no **símbolo do Bluetooth** entre o teclado e as preferências para abrir as configurações de Bluetooth do projetor. Use as setas e **OK** para navegar pelos dispositivos. O atalho não altera os pareamentos.
+Na tela principal, toque no **símbolo do Bluetooth** entre APK e as preferências para abrir as configurações de Bluetooth do projetor. Use as setas e **OK** para navegar pelos dispositivos. O atalho não altera os pareamentos.
 
 O atalho e o envio automático de Enter exigem a versão **1.3.0** ou posterior no projetor e no celular. Se usa o navegador, atualize o receptor e recarregue a página.
 

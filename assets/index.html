@@ -804,7 +804,7 @@
       }
       header.withBluetooth {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) repeat(4, auto);
+        grid-template-columns: minmax(0, 1fr) repeat(5, auto);
         grid-template-rows: auto auto;
         align-items: center;
       }
@@ -843,6 +843,53 @@
       #hint.powerHint {
         color: #ffb5b8;
       }
+      #apkOpen {
+        width: 44px;
+        height: 44px;
+        background: #25342e;
+        border: 1px solid #49633e;
+        color: var(--lime);
+        margin-right: 8px;
+        font-size: 12px;
+        font-weight: 750;
+      }
+      @media (max-width: 398px) {
+        #apkOpen { margin-right: 4px; }
+        header.withBluetooth .mark { display: none; }
+        header.withBluetooth #status { font-size: 10px; white-space: nowrap; }
+        header.withBluetooth button:is(#apkOpen,#typeOpen,#power,#gear,#bluetooth) {
+          width: clamp(36px, 11vw, 44px);
+          height: clamp(36px, 11vw, 44px);
+        }
+      }
+      #transfer { margin: 32px auto 0; max-width: 430px; }
+      #transfer h1 { font-size: 28px; }
+      #pickApk {
+        width: 100%;
+        min-height: 148px;
+        padding: 20px;
+        flex-direction: column;
+        background: #212333;
+        border: 1px dashed #777392;
+        color: var(--lilac);
+      }
+      #pickApk svg { width: 32px; height: 32px; }
+      #fileName { overflow-wrap: anywhere; color: white; }
+      #fileSize { font-weight: 400; }
+      #transfer progress { width: 100%; height: 10px; accent-color: var(--lime); }
+      #transfer button:disabled { opacity: .6; cursor: default; }
+      #transferInfo { font-size: 14px; margin: 16px 0 8px; }
+      #transfer small { display: block; line-height: 1.55; }
+      #transfer > small { margin-top: 22px; }
+      #installNote {
+        color: var(--lime);
+        font-size: 13px;
+        line-height: 1.4;
+        text-align: center;
+        margin: 0;
+      }
+      #installNote:not([hidden]) + #hint:not(.powerHint) { display: none; }
+      #transferInfo.error, #installNote.error { color: #ffc492; }
     </style>
   </head>
   <body>
@@ -863,6 +910,12 @@
           data-i="close"
           aria-label="Voltar ao controle"
         ></button>
+        <button
+          id="apkOpen"
+          hidden
+          aria-label="Instalar APK no projetor"
+          title="Instalar APK no projetor"
+        >APK</button>
         <button
           id="bluetooth"
           hidden
@@ -950,6 +1003,7 @@
           ><button data-mode="1" data-i="mouse">Mouse</button
           ><button data-mode="2" data-i="pad">Touchpad</button>
         </div>
+        <p id="installNote" role="status" hidden></p>
         <p id="hint"></p>
         <div id="stage">
           <div id="circle">
@@ -1031,6 +1085,20 @@
           Sem resposta. Confira o Wi-Fi e o IP em Preferências.
         </p>
       </section>
+      <section id="transfer" hidden>
+        <h1>Instalar APK no projetor</h1>
+        <p id="destination"></p>
+        <input type="file" id="apkFile" hidden accept=".apk,application/vnd.android.package-archive" />
+        <button id="pickApk" data-i="upload">
+          <span id="fileName">Escolher APK</span>
+          <small id="fileSize">Um arquivo .apk de até 512 MB</small>
+        </button>
+        <p id="transferInfo" role="status"></p>
+        <progress id="progress" aria-label="Envio do APK" max="100" value="0" hidden></progress>
+        <button class="primary wide" id="sendApk" disabled>Enviar ao projetor</button>
+        <button class="wide" id="closeTransfer">Voltar ao controle</button>
+        <small>Use uma rede privada e envie apenas apps de fontes confiáveis. Confira o nome do app na projeção antes de confirmar a instalação.</small>
+      </section>
       <section id="options" hidden>
         <h1>Preferências</h1>
         <p class="address"></p>
@@ -1044,6 +1112,7 @@
           step="0.1"
           value="1.3"
         />
+        <button class="wide" id="apkSettings" data-i="upload">Instalar APK no projetor</button>
         <button class="wide" id="settings" data-c="settings" data-i="gear">
           Configurações do projetor
         </button>
@@ -1066,6 +1135,7 @@
       const $ = (id) => document.getElementById(id),
         all = (q) => [...document.querySelectorAll(q)];
       const icons = {
+        upload: "M12 15V3m-5 5 5-5 5 5M4 13v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5",
         arrows:
           "M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3",
         mouse: "M4 3l6 18 3-8 8-3Z M13 13l7 7",
@@ -1156,10 +1226,16 @@
         }
       }
       function screen(s) {
+        if (s === "pair") {
+          resetTransfer();
+          installTicket = "";
+          $("installNote").hidden = true;
+        }
         if (s !== "remote") pad.onpointercancel();
-        for (let id of ["options", "pair", "remote", "keyboard"])
+        for (let id of ["options", "pair", "remote", "keyboard", "transfer"])
           $(id).hidden = s !== id;
-        $("gear").hidden = s === "options" || s === "keyboard";
+        $("gear").hidden = s === "options" || s === "keyboard" || s === "transfer";
+        $("apkOpen").hidden = s !== "remote";
         $("typeOpen").hidden = s !== "remote";
         $("bluetooth").hidden = s !== "remote";
         $("power").hidden = s !== "remote";
@@ -1317,9 +1393,149 @@
         if (e.target.closest("button")) e.preventDefault();
       });
 
+      let upload = null, installTicket = "", noteTimer;
+      const apkErrors = {
+        400: "Atualize o Lume do projetor para a versão 1.8.0 ou posterior.",
+        403: "O Android bloqueou o instalador. Confira as permissões do Lume no projetor.",
+        408: "O envio demorou demais. Confira o Wi-Fi e tente novamente.",
+        409: "Já há uma instalação em andamento. Confira a projeção.",
+        413: "Escolha um APK de até 512 MB.",
+        422: "O arquivo não parece ser um APK válido.",
+        503: "O instalador do projetor está indisponível.",
+        507: "Falta espaço no projetor. Libere armazenamento e tente de novo.",
+      };
+      function transferInfo(text, error = false) {
+        $("transferInfo").textContent = text;
+        $("transferInfo").classList.toggle("error", error);
+      }
+      function resetTransfer() {
+        const xhr = upload;
+        upload = null;
+        if (xhr) xhr.abort();
+        $("apkFile").value = "";
+        $("fileName").textContent = "Escolher APK";
+        $("fileSize").textContent = "Um arquivo .apk de até 512 MB";
+        $("pickApk").disabled = false;
+        $("sendApk").disabled = $("progress").hidden = true;
+        $("closeTransfer").textContent = "Voltar ao controle";
+        transferInfo("");
+      }
+      function leaveTransfer() {
+        resetTransfer();
+        main();
+      }
+      $("apkOpen").onclick = $("apkSettings").onclick = () => {
+        resetTransfer();
+        $("destination").textContent = "AC1041-X7  ·  " + location.hostname;
+        screen("transfer");
+        window.scrollTo(0, 0);
+      };
+      $("closeTransfer").onclick = leaveTransfer;
+      $("pickApk").onclick = () => $("apkFile").click();
+      $("apkFile").onchange = () => {
+        const file = $("apkFile").files[0];
+        if (!file) return resetTransfer();
+        $("fileName").textContent = file.name;
+        const size = file.size < 1024 ? file.size + " bytes"
+          : file.size < 1048576 ? Math.ceil(file.size / 1024) + " KB"
+          : (file.size / 1048576).toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + " MB";
+        $("fileSize").textContent = size + " · Trocar arquivo";
+        const error = !/\.apk$/i.test(file.name) ? "Escolha um APK único. XAPK, APKS e ZIP não são aceitos."
+          : !file.size ? "O arquivo está vazio." : file.size > 512 * 1048576 ? apkErrors[413] : "";
+        $("sendApk").disabled = !!error;
+        transferInfo(error || "Após o envio, confirme a instalação na projeção.", !!error);
+      };
+      function installNote(text, done = false, error = false) {
+        const note = $("installNote");
+        clearTimeout(noteTimer);
+        note.hidden = false;
+        note.classList.toggle("error", error);
+        note.textContent = text;
+        if (done) noteTimer = setTimeout(() => note.hidden = true, 10000);
+      }
+      async function watchInstall(id, key) {
+        installTicket = id;
+        const messages = {
+          installed: "Aplicativo instalado no projetor.",
+          canceled: "Instalação cancelada.",
+          blocked: apkErrors[403],
+          storage: apkErrors[507],
+          incompatible: "APK incompatível com este projetor.",
+          invalid: "APK inválido ou incompleto. Escolha um APK independente.",
+          conflict: "Conflito com uma versão já instalada no projetor.",
+          failed: "O Android não conseguiu instalar o app.",
+        };
+        const until = Date.now() + 305000;
+        installNote("Verificando o APK no projetor…");
+        while (id === installTicket && token === key) {
+          const [code, state] = await post("control", "apkStatus " + id, key).catch(() => []);
+          if (id !== installTicket || token !== key) return;
+          if (code === 200 && Object.prototype.hasOwnProperty.call(messages, state))
+            return installNote(messages[state], true, state !== "installed" && state !== "canceled");
+          if (Date.now() > until || state === "expired" || code === 401)
+            return installNote("Confira o resultado da instalação na projeção.", true);
+          if (state === "confirm")
+            installNote("Confira o app na projeção. Use as setas e OK para instalar ou cancelar.");
+          await new Promise(resolve => setTimeout(resolve, 1500));
+        }
+      }
+      $("sendApk").onclick = async () => {
+        const file = $("apkFile").files[0], key = token;
+        if (upload || !file || !key || $("sendApk").disabled) return;
+        const xhr = upload = new XMLHttpRequest();
+        $("sendApk").disabled = $("pickApk").disabled = true;
+        $("closeTransfer").textContent = "Cancelar envio";
+        transferInfo("Conferindo espaço no projetor…");
+        function finish(code, body) {
+          if (upload !== xhr) return;
+          upload = null;
+          if (code === 401) {
+            delete localStorage.lume;
+            token = "";
+            ok = false;
+            return main();
+          }
+          if (code === 200 && typeof body === "string" && /^[a-zA-Z0-9_-]{32}$/.test(body)) {
+            leaveTransfer();
+            setMode(0);
+            window.scrollTo(0, 0);
+            return watchInstall(body, key);
+          }
+          $("progress").hidden = true;
+          $("sendApk").disabled = $("pickApk").disabled = false;
+          $("closeTransfer").textContent = "Voltar ao controle";
+          transferInfo(apkErrors[code] || "Envio interrompido. Confira o Wi-Fi e a projeção.", true);
+        }
+        try {
+          const [code, result] = await post("control", "apkCheck " + file.size, key, 5000);
+          if (upload !== xhr) return;
+          if (code !== 200 || result !== "ready") return finish(code === 200 ? 400 : code);
+          const header = await file.slice(0, 4).arrayBuffer();
+          if (upload !== xhr) return;
+          if (header.byteLength !== 4 || new DataView(header).getUint32(0) !== 0x504b0304)
+            return finish(422);
+          xhr.open("POST", "/apk");
+          xhr.setRequestHeader("X-Lume", key);
+          xhr.timeout = 15 * 60000;
+          $("progress").value = 0;
+          $("progress").hidden = false;
+          transferInfo("Enviando…");
+          xhr.upload.onprogress = (e) => {
+            if (upload !== xhr) return;
+            const percent = Math.floor(e.loaded * 100 / file.size);
+            $("progress").value = percent;
+            if (percent === 100) $("closeTransfer").textContent = "Voltar ao controle";
+            transferInfo(percent === 100 ? "Aguardando o projetor…" : "Enviando · " + percent + "%");
+          };
+          xhr.onloadend = () => finish(xhr.status, xhr.responseText);
+          xhr.send(file);
+        } catch {
+          finish(0);
+        }
+      };
       $("gear").onclick = () => {
         screen("options");
-        $("settings").hidden = $("forget").hidden = !token;
+        $("apkSettings").hidden = $("settings").hidden = $("forget").hidden = !token;
       };
       $("forget").onclick = () => {
         if (confirm("Remover o pareamento deste celular?")) {
